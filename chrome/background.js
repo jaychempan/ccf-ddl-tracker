@@ -53,6 +53,7 @@ function ensureActionIcon() {
 }
 
 function toTimestamp(value) {
+  if (value === "TBD") return null;
   if (typeof value !== "string" && typeof value !== "number") return null;
   const timestamp = new Date(value).getTime();
   return Number.isNaN(timestamp) ? null : timestamp;

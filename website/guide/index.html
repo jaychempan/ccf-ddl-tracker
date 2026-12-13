@@ -73,16 +73,15 @@
     <main class="site-main">
         <article class="article-shell">
             <h1 data-i18n="guide.title">Guide</h1>
-            <p data-i18n="guide.intro">A guide to CCF DDL Tracker v2.7: add conferences, sync official deadline changes, connect website stars, and manage individual deadlines. Official deadline refresh requires v2.7; check the version available from your installation channel.</p>
+            <p data-i18n="guide.intro">CCF DDL Tracker v2.8 lets you save conferences before their deadlines are announced. Learn how to import a conference, follow date changes, and sync your CCFDDL stars.</p>
 
             <h2 data-i18n="guide.openPopup.title">Open the Popup</h2>
             <p data-i18n="guide.openPopup.body">Pin the extension to the toolbar and click its icon. You can also right-click the icon and choose Options to open the same tracker and saved data in a regular tab.</p>
 
             <h2 data-i18n="guide.manual.title">Add a Deadline Manually</h2>
             <p data-i18n="guide.manual.body">
-                Use the add form to enter a title, date, and time. Manual deadlines are interpreted in
-                the currently selected display time zone before being saved, and the nearest item drives
-                the toolbar badge countdown.
+                Enter a title, date, and time. The calendar follows the extension language. You can also
+                type the date in your preferred order. The extension saves the deadline in the selected time zone.
             </p>
 
             <h2 data-i18n="guide.badge.title">Read the Toolbar Badge</h2>
@@ -90,6 +89,9 @@
 
             <h2 data-i18n="guide.import.title">Import Conferences from CCFDDL</h2>
             <p data-i18n="guide.import.body">Click the import search field to load CCFDDL conferences. Add conference saves the available dates for that edition together. Source time zones and official links are preserved. If the main dataset fails, either Chinese or English ICS feed can recover the import; each request has a 10-second timeout. ICS entries without an edition ID remain separate local entries.</p>
+
+            <h2 data-i18n="guide.tbd.title">Track a TBD Deadline</h2>
+            <p data-i18n="guide.tbd.body">Search by name and year with or without a space, such as ICCV2027 or ICCV 2027, then click Add conference. You can track TBD deadlines for this year’s and future editions. A TBD stage has no countdown, does not affect the toolbar badge, and cannot be exported to a calendar. Once CCFDDL publishes dates, the next refresh updates the card and adds new stages for that edition.</p>
 
             <h2 data-i18n="guide.deadlineSync.title">Keep saved deadlines up to date</h2>
             <p data-i18n="guide.deadlineSync.body">Opening the popup, clicking Refresh beside My DDLs, and six-hour background checks update saved cards from the public CCFDDL catalog. No login or website tab is required. Deadline sync runs silently without adding messages above the cards. Uniquely matched legacy imports are linked automatically; ambiguous or unavailable dates and network failures retain saved values. Re-add an unmatched conference from the current catalog to link it. Newly created manual deadlines are not changed.</p>
@@ -100,11 +102,11 @@
             <h2 data-i18n="guide.sync.title">Connect Your CCFDDL Stars</h2>
             <ol>
                 <li data-i18n="guide.sync.step1">Click the small account icon beside My DDLs. An open, signed-in ccfddl.com tab connects directly; otherwise sign in with GitHub on the website that opens.</li>
-                <li data-i18n="guide.sync.step2">Keep that website tab open. The first connection merges both sets of conference stars and imports upcoming stages. Sync runs automatically; the existing refresh button also refreshes stars.</li>
+                <li data-i18n="guide.sync.step2">Keep that website tab open. The first sync merges your stars and imports upcoming stages, including those marked TBD. After that, sync runs automatically or when you click Refresh.</li>
                 <li data-i18n="guide.sync.step3">Once connected, click the account icon to refresh stars directly or hover to see status. Uncheck Sync website stars in Settings to disconnect. Refresh the website to see extension changes.</li>
             </ol>
             <p data-i18n="guide.sync.removal">With sync enabled, removing a conference or its last saved stage removes its website star. Website unstars remove linked local stages. Manual deadlines and older imports without an edition ID stay local; re-add a conference from the current import list to link it.</p>
-            <p data-i18n="guide.sync.recovery">Offline changes are retained for retry. If the website account changes, sync pauses until you disconnect and reconnect. Stars with unknown or TBD dates remain on the website until dates are available.</p>
+            <p data-i18n="guide.sync.recovery">Offline changes are saved for retry. If you switch website accounts, disconnect and reconnect to resume sync. Stars missing from the CCFDDL catalog remain on the website.</p>
 
             <h2 data-i18n="guide.calendar.title">Add a Deadline to Calendar</h2>
             <p data-i18n="guide.calendar.body">Right-click a conference card to export its next deadline. To choose another stage, expand the card and use that stage’s calendar icon or right-click menu. Google Calendar and Apple / iCloud-compatible ICS exports use the selected stage’s date.</p>
@@ -144,6 +146,6 @@
         </div>
     </footer>
 
-    <script src="../script.js?v=d96e9c5315ad"></script>
+    <script src="../script.js?v=16d20c88f088"></script>
 </body>
 </html>

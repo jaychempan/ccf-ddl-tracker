@@ -4,9 +4,13 @@
   const KEY = "starSync";
   const ALARM = "ccfddl-star-sync";
   const DEADLINE_ALARM = "ccfddl-deadline-sync";
-  const validId = (id) => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._&+'-]{0,99}$/.test(id);
-  const identity = (item) => item.conferenceDeadlineId || JSON.stringify([item.title, item.datetime]);
+  const { isConferenceId: validId, parseAllConfYaml, reconcileConferenceDeadlines } = globalThis.CcfddlConferenceParser;
+  const identity = (item) => item.conferenceDeadlineId || JSON.stringify([item.title, item.datetime, item.source === "manual"]);
   const ids = (items) => new Set(items.map((item) => item.conferenceId).filter(validId));
+  const isTbd = (item) => item.datetime === "TBD" && item.source === "ccfddl" && validId(item.conferenceId)
+    && item.conferenceDeadlineId === `${item.conferenceId}:${item.deadlineRound}:${item.deadlineStage}`
+    && Number.isInteger(item.deadlineRound) && item.deadlineRound >= 0
+    && /^(abstract_deadline|deadline|rebuttal_deadline|decision_deadline)$/.test(item.deadlineStage);
   let queue = Promise.resolve();
   let syncing = null;
   let resync = false;
@@ -23,6 +27,42 @@
     }
     return { deadlines: data.deadlines, state: data[KEY] };
   }
+  // Public refresh follows editions imported with TBDs. Star sync additionally
+  // imports all selected editions, including newly starred ones.
+  function syncUpcomingStages(deadlines, catalog, excluded, selected) {
+    const followed = ids(deadlines.filter((item) => item.followEdition));
+    if (!selected && !followed.size) return 0;
+    const existing = new Set(deadlines.map(identity));
+    const missingTbd = new Set(deadlines.filter(isTbd).map(identity));
+    const published = new Set();
+    const now = Date.now();
+    let changed = 0;
+    for (const item of catalog) {
+      const follow = followed.has(item.conferenceId);
+      if (!follow && !selected?.has(item.conferenceId)) continue;
+      const key = identity(item);
+      missingTbd.delete(key);
+      if (excluded.has(key)) continue;
+      if (!existing.has(key)) {
+        if (!(isTbd(item) || Date.parse(item.datetime) >= now)) continue;
+        deadlines.push(follow ? { ...item, followEdition: true } : item);
+        existing.add(key);
+        changed++;
+      }
+      if (item.datetime !== "TBD") published.add(item.conferenceId);
+    }
+    // A preliminary timeline can be replaced by a different set of stages.
+    // Drop obsolete placeholders only when the same edition has a saved date
+    // in this catalog. A missing edition or an empty timeline keeps its card.
+    for (let index = deadlines.length - 1; index >= 0 && missingTbd.size; index--) {
+      const item = deadlines[index];
+      if (missingTbd.has(identity(item)) && published.has(item.conferenceId)) {
+        deadlines.splice(index, 1);
+        changed++;
+      }
+    }
+    return changed;
+  }
   function refreshDeadlines() {
     if (refreshingDeadlines) return refreshingDeadlines;
     refreshingDeadlines = (async () => {
@@ -37,7 +77,7 @@
               cache: "no-store", credentials: "omit", signal: controller.signal,
             });
             if (!response.ok) throw new Error("catalog_unavailable");
-            const items = globalThis.CcfddlConferenceParser.parseAllConfYaml(await response.text());
+            const items = parseAllConfYaml(await response.text());
             if (!items.some((item) => validId(item.conferenceId))) throw new Error("invalid_catalog");
             return items;
           })(),
@@ -49,7 +89,8 @@
         // A response must never resurrect a card removed while fetching.
         return await serialize(async () => {
           const { deadlines, state } = await read();
-          const result = globalThis.CcfddlConferenceParser.reconcileConferenceDeadlines(deadlines, catalog);
+          const result = reconcileConferenceDeadlines(deadlines, catalog);
+          result.updated += syncUpcomingStages(result.deadlines, catalog, new Set(state.excluded));
           if (result.updated) {
             if (state.enabled) {
               const before = ids(deadlines);
@@ -111,7 +152,7 @@
         });
       }
       const text = await bridge(tab, { action: "catalog" });
-      const catalog = globalThis.CcfddlConferenceParser.parseAllConfYaml(text);
+      const catalog = parseAllConfYaml(text);
       if (!catalog.some((item) => validId(item.conferenceId))) throw new Error("invalid_catalog");
       state.pending ||= {};
       for (const [id, starred] of Object.entries(state.pending).slice(0, 5)) {
@@ -131,15 +172,10 @@
       }
       const updated = deadlines.filter((item) => !validId(item.conferenceId) || selected.has(item.conferenceId))
         .map((item) => item.conferenceId
-          ? globalThis.CcfddlConferenceParser.reconcileConferenceDeadlines([item], catalog).deadlines[0] : item);
+          ? reconcileConferenceDeadlines([item], catalog).deadlines[0] : item);
       const excluded = new Set((state.excluded || []).filter((key) => selected.has(key.split(":")[0])));
       state.excluded = [...excluded];
-      const existing = new Set(updated.map(identity));
-      for (const item of catalog) {
-        if (!selected.has(item.conferenceId) || Date.parse(item.datetime) < Date.now() || excluded.has(identity(item)) || existing.has(identity(item))) continue;
-        updated.push(item);
-        existing.add(identity(item));
-      }
+      syncUpcomingStages(updated, catalog, excluded, selected);
       const available = ids(catalog);
       state.unavailable = [...selected].filter((id) => !available.has(id)).length;
       state.status = Object.keys(state.pending).length ? "pending" : "synced";
@@ -174,11 +210,20 @@
       if (!Array.isArray(items) || !items.length || items.length > 500) throw new Error("invalid_deadlines");
       updated = [...deadlines];
       for (const item of items) {
-        if (!item || typeof item.title !== "string" || !Number.isFinite(Date.parse(item.datetime))) throw new Error("invalid_deadline");
-        const found = updated.findIndex((entry) => identity(entry) === identity(item) || (entry.title === item.title && entry.datetime === item.datetime));
+        if (!item || typeof item.title !== "string" || (!isTbd(item) && !Number.isFinite(Date.parse(item.datetime)))) throw new Error("invalid_deadline");
+        // Two TBD rounds can have identical titles and values. Match by the
+        // title/date pair only when one side is a legacy or ICS import.
+        const found = updated.findIndex((entry) => {
+          if (entry.conferenceDeadlineId && item.conferenceDeadlineId) {
+            return entry.conferenceDeadlineId === item.conferenceDeadlineId;
+          }
+          return (entry.source === "manual") === (item.source === "manual")
+            && entry.title === item.title && entry.datetime === item.datetime;
+        });
         if (found < 0) updated.push(item);
         else {
           const saved = updated[found];
+          if (isTbd(item) && Number.isFinite(Date.parse(saved.datetime))) continue;
           const merged = { ...item, ...saved, rank: { ...saved.rank } };
           for (const field of ["url", "description", "sub", "place"]) merged[field] = saved[field] || item[field] || "";
           for (const field of ["ccf", "core", "thcpl"]) {
@@ -208,19 +253,17 @@
         return { ...patch, ...item, sub: item.sub || patch.sub, place: item.place || patch.place, rank: { ...patch.rank, ...item.rank } };
       });
     } else throw new Error("invalid_action");
+    // Local tracking also needs to remember removed stages without an account.
+    const before = ids(deadlines), after = ids(updated);
+    const excluded = new Set(state.excluded);
+    if (message.action === "remove" && message.item.conferenceDeadlineId) excluded.add(identity(message.item));
+    if (message.action === "add") excluded.delete(identity(message.item));
+    if (message.action === "addMany") for (const item of message.items) excluded.delete(identity(item));
+    state.excluded = [...excluded].filter((key) => after.has(key.split(":")[0]));
     if (state.enabled) {
       state.pending ||= {};
-      const excluded = new Set(state.excluded || []);
-      if (message.action === "remove" && message.item.conferenceDeadlineId) excluded.add(identity(message.item));
-      if (message.action === "add") excluded.delete(identity(message.item));
-      if (message.action === "addMany") for (const item of message.items) excluded.delete(identity(item));
-      const before = ids(deadlines), after = ids(updated);
       for (const id of after) if (!before.has(id)) state.pending[id] = true;
-      for (const id of before) if (!after.has(id)) {
-        state.pending[id] = false;
-        for (const key of excluded) if (key.startsWith(`${id}:`)) excluded.delete(key);
-      }
-      state.excluded = [...excluded];
+      for (const id of before) if (!after.has(id)) state.pending[id] = false;
       state.status = "pending";
     }
     state.revision = (state.revision || 0) + 1;
@@ -256,7 +299,7 @@
     } else if (message.action === "disconnect") {
       await serialize(async () => {
         const { state } = await read();
-        await chrome.storage.local.set({ [KEY]: { enabled: false, revision: (state.revision || 0) + 1 } });
+        await chrome.storage.local.set({ [KEY]: { enabled: false, excluded: state.excluded || [], revision: (state.revision || 0) + 1 } });
         await chrome.alarms.clear(ALARM);
       });
     } else if (message.action === "sync") await requestSync();

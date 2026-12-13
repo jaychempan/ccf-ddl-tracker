@@ -80,6 +80,9 @@
             <h3 data-i18n="faq.q2">Where do imported conferences come from?</h3>
             <p data-i18n-html="faq.a2">Imports use the CCFDDL dataset served over direct HTTPS. The data comes from the upstream <a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener noreferrer">ccfddl/ccf-deadlines</a> project. If that source fails, the Chinese and English ICS feeds can recover independently; each request and response read is limited to 10 seconds.</p>
 
+            <h3 data-i18n="faq.q13">Can I add a conference if its deadline is TBD?</h3>
+            <p data-i18n="faq.a13">Yes. In v2.8, search for the conference in the CCFDDL import panel and click Add conference. A TBD stage becomes available for calendar export after the extension picks up its date from CCFDDL. You can click Refresh to check now.</p>
+
             <h3 data-i18n="faq.q3">Should I trust imported deadlines without checking?</h3>
             <p data-i18n="faq.a3">
                 No. Imported dates are a convenience feature. For any real submission, always confirm
@@ -106,7 +109,7 @@
             <p data-i18n="faq.a10">Click the account icon beside My DDLs, then sign in with GitHub on ccfddl.com if needed. Keep the website tab open for automatic sync. This syncs conference stars on CCFDDL, not GitHub repository stars. No token entry is needed. Disconnect in Settings.</p>
 
             <h3 data-i18n="faq.q11">Why are several deadlines combined into one card?</h3>
-            <p data-i18n="faq.a11">Dates with the same conference edition ID share one card. Its next deadline is visible by default; expand it for the other stages and rounds. Each stage has its own calendar action. A website star represents the whole edition.</p>
+            <p data-i18n="faq.a11">Stages from the same conference edition share a card. Expand it to see all rounds and export any stage with a confirmed date. A website star represents the whole edition.</p>
 
             <h3 data-i18n="faq.q12">What if adding or deleting a conference fails after upgrading?</h3>
             <p data-i18n="faq.a12">An unpacked extension can show updated popup files while still running its old background worker. Reload the extension from its recovery button or the browser’s extension manager, then reopen the popup. v2.6 distinguishes a missing background from a failed save or read. For an uncertain save, refresh the list before repeating the action. Existing saved data is not automatically cleared.</p>
@@ -130,6 +133,6 @@
         </div>
     </footer>
 
-    <script src="../script.js?v=d96e9c5315ad"></script>
+    <script src="../script.js?v=16d20c88f088"></script>
 </body>
 </html>

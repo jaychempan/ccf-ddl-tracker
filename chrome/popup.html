@@ -17,7 +17,7 @@
         <p class="subtitle" data-i18n="subtitle_en">Add and manage your deadlines in one click, and show the nearest days left</p>
         </div>
       </div>
-      <span class="version-tag" aria-label="Version 2.7">v2.7</span>
+      <span class="version-tag" aria-label="Version 2.8">v2.8</span>
     </header>
 
     <section class="action-grid">
@@ -45,10 +45,35 @@
           <input id="title" type="text" placeholder="例如：ACL 2025" data-i18n-placeholder="title_placeholder" required />
         </label>
         <div class="row">
-          <label>
-            <span data-i18n="date_label">日期</span>
-            <input id="date" type="date" required />
-          </label>
+          <div id="date-field">
+            <label for="date" data-i18n="date_label">日期</label>
+            <input id="date" type="text" role="combobox" autocomplete="off" spellcheck="false" required
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="date-picker" />
+            <button id="date-toggle" type="button" aria-haspopup="dialog" aria-controls="date-picker"
+              aria-expanded="false" data-i18n-title="choose_date" aria-label="选择日期">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="2.5" y="4" width="15" height="14" rx="2" />
+                <path d="M6 2v4m8-4v4M3 8.5h14" />
+              </svg>
+            </button>
+            <div id="date-picker" role="dialog" aria-labelledby="date-month" hidden>
+              <div class="date-nav">
+                <strong id="date-month" aria-live="polite"></strong>
+                <button id="date-prev" type="button" data-i18n-title="previous_month">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>
+                </button>
+                <button id="date-next" type="button" data-i18n-title="next_month">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>
+                </button>
+              </div>
+              <div id="date-weekdays" aria-hidden="true"></div>
+              <div id="date-days"></div>
+              <div class="date-actions">
+                <button id="date-clear" type="button" data-i18n="clear_date">清除</button>
+                <button id="date-today" type="button" data-i18n="today">今天</button>
+              </div>
+            </div>
+          </div>
           <label>
             <span data-i18n="time_label">时间</span>
             <input id="time" type="time" value="23:59" />
@@ -113,7 +138,7 @@
           </button>
         </div>
       </div>
-      <p class="section-hint" data-i18n="context_hint">右键条目可添加到日历</p>
+      <p class="section-hint" data-i18n="context_hint">右键已公布的日期可添加到日历</p>
       <div id="popup-status" class="popup-status" role="status" aria-live="polite">
         <span id="popup-status-message">正在读取已保存的截止日期...</span>
         <button id="popup-retry" type="button" class="ghost-btn" hidden>重试</button>
@@ -372,6 +397,7 @@
       </button>
     </section>
 
+    <script src="date-picker.js"></script>
     <script src="popup.js"></script>
     <script src="popup-sync.js"></script>
   </body>

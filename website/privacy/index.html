@@ -80,13 +80,10 @@
             </p>
 
             <h2 data-i18n="privacy.local.title">Local Storage</h2>
-            <p data-i18n-html="privacy.local.body">
-                Deadlines, imported conference entries that you save, and interface preferences are stored
-                in <code>chrome.storage.local</code> within the browser profile where the extension runs. Optional sync also stores the GitHub login, pending conference IDs, excluded stages and sync status locally.
-            </p>
+            <p data-i18n-html="privacy.local.body">The extension stores saved deadlines, imported conferences, hidden stages and display preferences in <code>chrome.storage.local</code> in your browser profile. Optional star sync also stores your GitHub login, pending conference IDs and sync status locally.</p>
 
             <h2 data-i18n="privacy.sources.title">External Data Sources</h2>
-            <p data-i18n="privacy.sources.body">The extension requests the CCFDDL dataset and fallback ICS feeds over HTTPS when you use conference import. These requests populate the import list. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your account login and conference stars, send conference-star changes, and fetch conference dates. It never reads or stores GitHub tokens; manual deadlines are not uploaded.</p>
+            <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog over HTTPS to load imports and check saved cards for dates, including TBD entries. It checks when you open the popup, click Refresh, and every six hours in the background, without sending login credentials. Import can also use fallback ICS feeds. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars, send star changes and fetch conference dates. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
 
             <h2 data-i18n="privacy.sync.title">Your Sync Choices</h2>
             <p data-i18n="privacy.sync.body">Sync is off until you connect it. You can disconnect in Settings at any time. Disconnecting retains local deadlines and existing website stars, clears the extension’s sync account/state and cancels pending sync operations. It does not delete your CCFDDL account or sign you out of the website. Website stars and GitHub sign-in are handled by those services under their own policies.</p>
@@ -124,6 +121,6 @@
         </div>
     </footer>
 
-    <script src="../script.js?v=d96e9c5315ad"></script>
+    <script src="../script.js?v=16d20c88f088"></script>
 </body>
 </html>

@@ -1,25 +1,25 @@
 # CCF DDL Tracker (Chrome Extension)
 
-当前源码版本为 **v2.7**（manifest：`2.7.0`），新增已保存卡片同步官网最新截止时间，无需登录。已有已解压安装请重新加载原安装项以保留本地数据。商店安装包需单独提交审核。/ This source checkout is **v2.7** (manifest: `2.7.0`), with official deadline refresh for saved cards and no login requirement. Reload the existing unpacked installation to retain local data. Web Store distribution requires a separate submission and review.
+当前源码版本为 **v2.8**（manifest：`2.8.0`），支持免登录追踪截止时间待定的会议。已有已解压安装请重新加载原安装项以保留本地数据。商店安装包需单独提交审核。/ This source checkout is **v2.8** (manifest: `2.8.0`), with support for tracking TBD conferences without signing in. Reload the existing unpacked installation to retain local data. Web Store distribution requires a separate submission and review.
 
 ## 使用方法 / Usage
 
 1. 打开 Chrome，进入 `chrome://extensions/`。/ Open Chrome and go to `chrome://extensions/`.
 2. 打开右上角的“开发者模式”。/ Enable “Developer mode”.
-3. 点击“加载已解压的扩展程序”，选择本仓库的 `chrome/` 目录。/ Click “Load unpacked” and select `chrome/`.
+3. 点击“加载已解压的扩展程序”，选择安装包解压后包含 `manifest.json` 的文件夹，或仓库的 `chrome/` 目录。/ Click “Load unpacked” and select the extracted folder containing `manifest.json`, or the repository’s `chrome/` directory.
 4. 安装完成后，点击浏览器工具栏的“CCF DDL Tracker”图标。/ Click the toolbar icon.
 
 Edge 用户可在 `edge://extensions/` 按相同步骤加载。从 v2.4 起，可右键图标 →“选项”，在普通标签页中打开同一工具和同一份本地数据。/ In Edge, use the same steps at `edge://extensions/`. Since v2.4, right-click icon → Options opens the same tracker and local data in a regular tab.
 
 ## 功能说明 / Features
 
-- **当前版本**：扩展版本已更新为 `v2.7`，弹窗右上角会显示版本标记。/ The extension is now `v2.7`, and the popup header shows the current version.
+- **当前版本**：扩展版本已更新为 `v2.8`，弹窗右上角会显示版本标记。/ The extension is now `v2.8`, and the popup header shows the current version.
 - **添加 DDL**：填写标题、日期、时间，点击“添加”。/ Add title/date/time and click “Add”.
 - **简约会议卡片**：按届次合并日期，默认显示最近节点，展开后查看阶段和轮次；手动条目单独显示。/ One card per edition shows its next deadline; expand stages and rounds. Manual entries remain separate.
 - **会议标签**：展开后的会议卡片默认显示已有的 CCF 等级和分类，可在设置 → 会议标签中开关显示或选择 CORE、TH-CPL、地点。此前关闭显示的选择会保留。旧条目缺少标签时，点击导入区搜索框加载推荐会议，会补全标题与截止时间唯一匹配的条目。/ Expanded conference cards show available CCF rank and category tags by default. Settings → Conference Tags controls visibility and optional CORE, TH-CPL, and place fields; saved opt-outs are preserved. Loading recommendations via the import search field fills missing tags only for unique title-and-deadline matches.
-- **徽标提示**：工具栏图标显示最近一个 DDL 的剩余天数；增删改后立即更新，并在天数变化或到期时安排下一次更新，没有未来 DDL 时不设置定时任务。/ The badge shows the nearest days left, updates immediately when deadlines change, and schedules its next update when the day count changes or the deadline expires. No alarm is scheduled without upcoming deadlines.
+- **徽标提示**：工具栏图标显示最近一个 DDL 的剩余天数；增删改后立即更新，并在天数变化或到期时安排下一次更新，没有已确定日期的未来 DDL 时不安排角标更新。/ The badge shows the nearest days left, updates immediately when deadlines change, and schedules its next update when the day count changes or the deadline expires. Only confirmed upcoming dates trigger badge alarms.
 - **移除条目**：展开会议后可移除单个节点或整届会议。开启同步时，移除整届或最后一个已保存节点会取消网站收藏。/ Expand a conference to remove one stage or the entire edition. With sync enabled, removing the edition or its last saved stage also removes the website star.
-- **右键日历菜单**：在已保存或导入的条目上右键，可添加到 Google Calendar，或导出适用于 Apple / iCloud 的 `.ics` 文件。/ Right-click any saved or imported item to add it to Google Calendar or export an Apple / iCloud compatible `.ics` file.
+- **右键日历菜单**：在已有确切日期的条目上右键，可添加到 Google Calendar，或导出适用于 Apple / iCloud 的 `.ics` 文件。/ Right-click a card with a confirmed date to add it to Google Calendar or export an Apple / iCloud compatible `.ics` file.
 - **双入口卡片**：新增截止日期和从 CCFDDL 导入改为一行两个入口卡片，点击后切换下方面板。/ Add DDL and Import from CCFDDL now appear as two side-by-side entry cards that switch the panel below.
 - **导入推荐会议**：导入面板默认常驻显示，会优先显示已缓存会议，并在点击搜索框时获取最新推荐。/ The import panel stays visible by default, shows cached conferences first, and refreshes recommendations when the search field is focused.
 - **官网直达**：从 CCFDDL 导入的会议会保留官网链接，加入“我的截止日期”后点击会议标题打开官网。/ Imported CCFDDL conferences retain their homepage links, and once added to "My DDLs" click its title to open the conference website.
@@ -32,7 +32,7 @@ Edge 用户可在 `edge://extensions/` 按相同步骤加载。从 v2.4 起，�
 - **底部更轻量**：底部工具栏进一步压缩为接近单行文字的样式，语言切换不再保留按钮感。/ The bottom utility bar is further compressed into a near single-line text-style row, and the language toggle no longer looks like a button.
 - **启动误触保护**：弹窗刚打开时会短暂忽略导入入口的误触，避免工具栏点击把“从 CCFDDL 导入”意外点开。/ When the popup first opens, the import entry briefly ignores accidental clicks so the toolbar click does not unintentionally open "Import from CCFDDL".
 - **原生弹窗**：点击工具栏图标会打开 Chrome 原生 popup，而不是独立窗口。/ Clicking the toolbar icon opens the native Chrome popup instead of a separate window.
-- **原生日期选择器**：中英文界面都使用 Chrome 原生日期选择器，日期显示格式遵循浏览器或系统本地化设置。/ Both languages use Chrome's native date picker, and the displayed format follows browser or system localization.
+- **双语日期选择器**：“新增截止日期”使用扩展自带的日历。日期提示、月份、星期、“清除”和“今天”随扩展语言切换。也可按设置中的“年月日”或“月日年”顺序手动输入，日期会保存在草稿中。/ The built-in date picker follows the extension language for the date hint, month, weekdays, Clear and Today. You can also type the date in your chosen order (`YYYY/MM/DD` or `MM/DD/YYYY`). The draft retains the date.
 - **界面微调**：压缩了顶栏高度，并优化了导入区的搜索与提示布局。/ The header is more compact, and the import panel now uses a cleaner search-and-hint layout.
 - **DDL 标题行调整**：数量显示在标题右侧，刷新按钮保持右对齐。/ The DDL header keeps the count beside the title while the Refresh button stays right-aligned.
 - **弹窗图标更新**：顶部 28×28 图标使用 84×84 的 `chrome/icons/logo-popup.png`，兼顾高清屏；原始 logo 保留。/ The 28×28 header icon uses the 84×84 `chrome/icons/logo-popup.png` for high-density screens; the original logo is retained.
@@ -112,17 +112,23 @@ Edge 或 Chrome 点击图标无反应时，请查看[排查指南](POPUP-TROUBLE
 
 If the popup stops opening in Edge or Chrome, see the [troubleshooting guide](POPUP-TROUBLESHOOTING.md#english). For Chrome on macOS, first apply the official browser fix by updating at `chrome://settings/help` and relaunching, then test the first click after an idle period. The guide also covers the tab fallback and error collection.
 
-## CCFDDL 收藏同步 / CCFDDL star sync
+## 追踪待定会议 / Tracking TBD conferences
 
-### 官网截止时间更新 / Official deadline updates
+在“从 CCFDDL 导入”中搜索会议和年份，例如 `ICCV2027` 或 `ICCV 2027`，点击“添加会议”。搜索和网站收藏同步都支持导入当年及以后标为 `TBD` 的会议。待定节点不显示倒计时、不计入角标，暂不支持导出日历。CCFDDL 公布日期后，卡片会在下次检查时更新并补齐同届新节点，无需重新添加。
+
+In **Import CCFDDL**, search for an edition such as `ICCV2027` or `ICCV 2027`, then click **Add conference**. Search and optional star sync include `TBD` editions for the current year and later. Pending stages have no countdown, badge or calendar export. Once CCFDDL publishes dates, the next check updates the card and adds new stages for the same edition.
+
+## 官网截止时间更新 / Official deadline updates
 
 打开插件、点击“我的截止日期”旁的刷新按钮，或后台每 6 小时检查时，会直接读取官网公开会议数据，更新已保存卡片的截止时间（含时区变动）。无需登录、开启收藏同步或保留网站标签页。同步静默进行，更新后倒计时及工具栏徽标会跟随本地数据重新计算。
 
-旧版导入条目会按会议标题、届次、阶段和会议链接唯一匹配并补上关联 ID；缺少年份的 ICS 条目只有在标题和链接唯一匹配时才关联。无法唯一匹配、官网不再提供日期或请求失败时保留原值。手动新增条目不自动更新时间。时间同步只更新已有节点，不恢复已删除的节点。
+旧版导入条目会按会议标题、届次、阶段和会议链接唯一匹配并补上关联 ID；缺少年份的 ICS 条目只有在标题和链接唯一匹配时才关联。无法唯一匹配、官网不再提供日期或请求失败时保留原值。手动新增条目不自动更新时间。日期刷新不会恢复已移除的节点或会议。
 
 Opening the popup, clicking Refresh beside My DDLs, or the six-hour background check fetches the public official catalog and updates saved deadlines, including timezone changes. No login, star sync, or open website tab is needed. Deadline sync runs silently; countdowns and the toolbar badge recalculate from the updated local data.
 
-Legacy imports acquire edition/stage IDs only when their title and conference URL uniquely match the catalog. Yearless ICS entries also require a unique match. Ambiguous or unavailable dates and failed requests retain saved values. Newly created manual entries are not changed. Deadline refresh updates saved stages without restoring deleted ones.
+Legacy imports acquire edition/stage IDs only when their title and conference URL uniquely match the catalog. Yearless ICS entries also require a unique match. Ambiguous or unavailable dates and failed requests retain saved values. Newly created manual entries are not changed. Deadline refresh skips stages and editions you removed.
+
+## CCFDDL 收藏同步 / CCFDDL star sync
 
 v2.6 增加可选同步：点击“我的截止日期”右侧的小账号图标，已有已登录的网站标签页时直接连接，否则在打开的 ccfddl.com 页面登录 GitHub，并保留该标签页。首次合并收藏，此后自动同步；现有刷新按钮同时刷新截止日期和收藏。再次点击图标直接刷新，悬停可查看状态，没有弹出菜单。取消设置中的“同步网站收藏”即可断开。网站星标可能需要刷新页面才显示。手动 DDL 不上传，断开不删除本地数据或网站收藏，但会取消待同步操作。每届会议可对应多个阶段，删除最后一条关联 DDL 才取消星标。旧版条目经时间刷新仍无法关联时，请从最新会议列表重新添加以关联。账号切换会暂停同步，需要断开后重新连接。
 
@@ -132,7 +138,7 @@ v2.6 adds optional sync through the small account icon beside My DDLs. A signed-
 
 Run `node chrome/tests/star-sync.test.mjs` for sync and catalog regression coverage.
 
-Run `PLAYWRIGHT_MODULE=/path/to/playwright-core node chrome/tests/deadline-sync-browser.cjs` for a real Chrome extension check in a disposable profile (Chrome 155 or another build supporting `Extensions.loadUnpacked`; set `CHROME_PATH` on non-macOS systems). It checks legacy deadline updates, cards, badge updates, offline retention and the background alarm without accessing personal browser data.
+Run `PLAYWRIGHT_MODULE=/path/to/playwright-core node chrome/tests/deadline-sync-browser.cjs` for a real Chrome extension check in a disposable profile (Chrome 155 or another build supporting `Extensions.loadUnpacked`; set `CHROME_PATH` on non-macOS systems). It checks legacy imports, TBD search and tracking, calendar actions, badge updates, offline retention and the background alarm without accessing personal browser data.
 
 ### 合并会议卡片 / Grouped conference cards
 
@@ -142,6 +148,6 @@ Both import results and My DDLs show one card per explicit conference edition ID
 
 ## 发布包 / Release package
 
-在仓库根目录执行 `python3 scripts/package-extension.py`，生成 `dist/ccf-ddl-tracker-v2.7.0.zip`。安装包根目录包含 manifest 与运行所需资源，不包含测试、文档或网站。/ Run `python3 scripts/package-extension.py` from the repository root to build `dist/ccf-ddl-tracker-v2.7.0.zip`. It contains the manifest and runtime resources, excluding tests, docs and the website.
+在仓库根目录执行 `python3 scripts/package-extension.py`，生成 `dist/ccf-ddl-tracker-v2.8.0.zip`。安装包根目录包含 manifest 与运行所需资源，不包含测试、文档或网站。/ Run `python3 scripts/package-extension.py` from the repository root to build `dist/ccf-ddl-tracker-v2.8.0.zip`. It contains the manifest and runtime resources, excluding tests, docs and the website.
 
-完整更新说明 / Full release notes: [v2.7.0](../releases/v2.7.0.md).
+完整更新说明 / Full release notes: [v2.8.0](../releases/v2.8.0.md).

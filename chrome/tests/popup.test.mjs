@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../popup.js", import.meta.url), "utf8");
+const datePickerSource = await readFile(new URL("../date-picker.js", import.meta.url), "utf8");
 const parserSource = await readFile(new URL("../conference-parser.js", import.meta.url), "utf8");
 
 class Element {
@@ -40,6 +41,7 @@ class Element {
     this.parentElement = null;
   }
   setAttribute(key, value) { this.attributes[key] = value; }
+  setCustomValidity(message) { this.validationMessage = message; }
   getAttribute(key) { return this.attributes[key] ?? null; }
   addEventListener(name, listener) {
     const listeners = this.listeners.get(name) || [];
@@ -64,7 +66,7 @@ export function createPopupHarness(script = source, data = {}) {
   for (const id of ["show-add-panel", "show-import-panel", "lang-toggle", "settings-toggle"]) {
     getElement(id).disabled = true;
   }
-  for (const id of ["empty-state", "popup-retry", "add-panel", "import-panel", "settings-panel"]) {
+  for (const id of ["empty-state", "popup-retry", "add-panel", "import-panel", "settings-panel", "date-picker"]) {
     getElement(id).hidden = true;
   }
   const document = new Element();
@@ -161,6 +163,7 @@ export function createPopupHarness(script = source, data = {}) {
     }
     return script;
   };
+  vm.runInContext(datePickerSource, context, { filename: "date-picker.js" });
   vm.runInContext(script, context, { filename: "popup.js" });
   // Drain promise jobs before advancing the fake clock, including script load
   // and fetch/body-read chains whose depth changes as features are extracted.
@@ -350,6 +353,9 @@ export async function runPopupTests() {
     await h.runTimers(0);
     assert.equal(h.getElement("add-panel").hidden, false);
     assert.equal(h.getElement("title").value, "Draft");
+    assert.equal(h.getElement("date").value, "10/01/2026");
+    assert.equal(h.getElement("date").placeholder, "MM/DD/YYYY");
+    assert.equal(h.evaluate("getCurrentAddFormDraft().date"), "2026-10-01");
     assert.equal(h.getElement("time").value, "15:30");
     assert.match(h.evaluate(`formatDate(${JSON.stringify(sample.datetime)})`), /^09\/30\/2026 PM 08:30/);
     assert.ok(h.getElement("timezone-note").textContent.includes("Shanghai"));
@@ -357,6 +363,37 @@ export async function runPopupTests() {
     await h.settle();
     assert.equal(h.getElement("timezone-select").value, "Asia/Kathmandu");
     assert.ok(h.getElement("timezone-select").options.some((option) => option.value === "Asia/Kathmandu"));
+  });
+
+  await check("manual dates stay valid across languages, date orders and drafts", async () => {
+    const h = createPopupHarness(source, { language: "en", activePanel: "add" });
+    await h.runTimers(0);
+    const date = h.getElement("date");
+    assert.equal(date.placeholder, "YYYY/MM/DD");
+    date.value = "2028/2/29";
+    date.listeners.get("change")[0]();
+    assert.equal(date.value, "2028/02/29");
+    assert.equal(date.validationMessage, "");
+    h.evaluate('setLanguage("zh"); setDateOrder("mdy")');
+    assert.equal(date.placeholder, "月/日/年");
+    assert.equal(date.value, "02/29/2028");
+    assert.equal(h.evaluate("getCurrentAddFormDraft().date"), "2028-02-29");
+    date.value = "02/29/2027";
+    date.listeners.get("input")[0]();
+    assert.match(date.validationMessage, /有效日期/);
+    h.evaluate('setLanguage("en")');
+    assert.match(date.validationMessage, /valid date.*MM\/DD\/YYYY/);
+    assert.equal(h.evaluate("getCurrentAddFormDraft().date"), "");
+    for (const text of ["2026-04-31", "2026/13/01", "not a date", "2026/01"]) {
+      date.value = text;
+      assert.equal(h.evaluate("datePicker.value()"), "");
+    }
+    date.value = "12/13/2026";
+    date.listeners.get("input")[0]();
+    assert.equal(date.validationMessage, "");
+    assert.equal(h.evaluate("datePicker.value()"), "2026-12-13");
+    h.evaluate('setDateOrder("ymd")');
+    assert.equal(date.value, "2026/12/13");
   });
 
   await check("invalid time zones fall back and DST offsets remain date-sensitive", async () => {
@@ -621,6 +658,90 @@ END:VCALENDAR`;
     assert.deepEqual(requested, [primaryUrl]);
     assert.equal(h.evaluate("ccfddlItems.length"), 0);
     assert.equal(h.state.errors.length, 0);
+  });
+
+  await check("TBD recommendations require explicit, trackable stages and skip past editions", async () => {
+    const yaml = `- title: ICCV
+  confs:
+  - year: 2025
+    id: iccv25
+    timeline:
+    - deadline: TBD
+  - year: 2026
+    id: finished
+    timeline:
+    - deadline: TBD
+    date: November 23-25, 2026
+  - year: 2027
+    id: iccv27
+    timeline:
+    - deadline: 'TBD'
+    - deadline: tbd
+    timezone: AoE
+    date: October 5-7, 2027
+  - year: 2028
+    id: broken
+    timeline:
+    - deadline: invalid
+    date: TBD
+  - year: 2029
+    timeline:
+    - deadline: TBD`;
+    const h = await prepareImport(async (url) => {
+      assert.equal(url, primaryUrl);
+      return ok(yaml);
+    });
+    h.evaluate('Date.now = () => Date.parse("2026-12-13T00:00:00Z")');
+    await h.evaluate("loadCcfddlData()");
+    assert.equal(h.evaluate("ccfddlItems.length"), 2);
+    for (const keyword of ["ICCV2027", "iccv 2027", "TBD", "待定"]) {
+      h.getElement("ccfddl-search").value = keyword;
+      h.evaluate("filterCcfddlList()");
+      const cards = h.getElement("ccfddl-list").children;
+      assert.equal(cards.length, 1);
+      assert.equal(cards[0].children[0].children[0].textContent, "ICCV 2027");
+      assert.match(cards[0].children[1].textContent, /2 个节点 · TBD/);
+    }
+    assert.equal(h.evaluate("getCountdownParts('TBD')"), null);
+    assert.equal(h.evaluate("buildDeadlineIcsText(ccfddlItems[0])"), "");
+    assert.equal(h.evaluate("buildGoogleCalendarUrl(ccfddlItems[0])"), "");
+    assert.equal(h.evaluate("getConferenceTagMatchKey(ccfddlItems[0])"), null);
+  });
+
+  await check("dated stages take priority, then TBD, then finished editions", async () => {
+    const yaml = `- title: Mixed
+  confs:
+  - year: 2099
+    id: mixed99
+    timeline:
+    - abstract_deadline: '2099-01-01 12:00:00'
+      deadline: TBD
+  - year: 2099
+    id: pending99
+    timeline:
+    - deadline: TBD
+  - year: 2000
+    id: past00
+    timeline:
+    - deadline: '2000-01-01 12:00:00'`;
+    const h = await prepareImport(async () => ok(yaml));
+    await h.evaluate("loadCcfddlData()");
+    h.context.items = h.evaluate(`parseAllConfYaml(${JSON.stringify(yaml)})`);
+    const cards = h.evaluate("getDeadlineCards(items)");
+    assert.equal(cards.map((card) => card.conferenceId).join(","), "mixed99,pending99,past00");
+    assert.equal(cards[0].item.deadlineStage, "abstract_deadline");
+    assert.equal(cards[0].upcoming, true);
+    assert.match(h.getElement("ccfddl-list").children[0].children[1].textContent, /2099.*TBD/);
+    assert.equal(h.evaluate('getDeadlineCards(items, Date.parse("2099-01-02"))[0].pending'), true);
+    h.evaluate("currentLang = 'en'; render(items)");
+    const mixed = h.getElement("deadline-list").children[0];
+    const rows = mixed.children[2].children[1].children;
+    assert.equal(rows[0].children[2].children[0].className, "stage-calendar");
+    assert.equal(rows[1].children[0].children[1].textContent, "");
+    assert.match(rows[1].children[1].textContent, /TBD/);
+    assert.equal(rows[1].children[2].children[0].className, "stage-remove");
+    rows[1].listeners.get("contextmenu")[0]({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(h.evaluate("activeContextDeadline"), null);
   });
 
   await check("all import sources failing reports an error and a later retry recovers", async () => {

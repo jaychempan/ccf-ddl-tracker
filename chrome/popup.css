@@ -561,9 +561,96 @@ button.action-card.is-active {
 
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+
+#date-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#date {
+  min-width: 0;
+  flex: 1;
+  padding-right: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+#date-field button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 0;
+  font: inherit;
+}
+
+#date-toggle {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 27px;
+  height: 27px;
+}
+
+#date-field svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+#date-picker {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 20;
+  width: min(258px, 100vw - 46px);
+  padding: 9px;
+  background: var(--card);
+  border: 1px solid var(--overlay-border);
+  border-radius: 12px;
+  box-shadow: var(--overlay-shadow);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-nav, .date-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+#date-month { margin: 0 auto 0 6px; font-size: 13px; }
+.date-nav button { width: 27px; height: 27px; }
+#date-weekdays, #date-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+#date-weekdays { margin: 6px 0 3px; font-size: 10px; color: var(--muted); }
+#date-days button { height: 27px; margin: 1px; }
+#date-days .outside-month { color: var(--muted); }
+#date-field button:hover, #date-toggle[aria-expanded="true"] { background: var(--menu-hover); color: var(--primary); }
+#date-days [aria-current="date"] { box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary); }
+#date-days button[aria-pressed="true"] { background: var(--button-bg); color: var(--button-text); }
+#date-days button:focus-visible { outline-offset: 0; }
+.date-actions {
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border);
+}
+
+#date-picker .date-actions button { color: var(--primary); font-weight: 600; padding: 4px 7px; }
 
 .list-header {
   display: flex;
@@ -992,6 +1079,7 @@ select:focus-visible,
 .conference-title { min-width: 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; font-size: 13px; }
 a.conference-title:hover { color: var(--primary); }
 .conference-countdown { flex-shrink: 0; color: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.conference-pending { color: var(--primary); font-size: 11px; font-weight: 600; }
 .conference-next { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; color: var(--muted); font-size: 11px; }
 .conference-next-label { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
 .conference-next-date { font-variant-numeric: tabular-nums; }

@@ -85,22 +85,29 @@ assert.equal(parsed[1].datetime, "2099-11-02T11:59:59.000Z");
 assert.equal(parsed[2].title, "CVPR 2099 (Main round)");
 assert.equal(parsed[1].place, "Example city");
 assert.equal(parsed[1].conferenceId, "cvpr99");
+const pending = parsed[3];
+assert.equal(pending.datetime, "TBD");
+assert.equal(pending.conferenceDeadlineId, "acl99:0:deadline");
 await h.api.requestSync();
-assert.equal(h.stored.deadlines.length, 2);
-assert.equal(h.stored.starSync.unavailable, 1);
+assert.deepEqual(h.stored.deadlines, [parsed[1], parsed[2], pending]);
+assert.equal(h.stored.starSync.unavailable, 0, "TBD stars are available for tracking");
 assert.equal(h.stored.starSync.account, "alice");
 await h.api.requestSync();
-assert.equal(h.stored.deadlines.length, 2, "repeat pulls do not duplicate rounds");
+assert.equal(h.stored.deadlines.length, 3, "repeat pulls do not duplicate rounds or pending stages");
 await h.api.handle({ action: "remove", item: h.stored.deadlines[0] });
 await h.settle();
-assert.equal(h.stored.deadlines.length, 1, "a removed individual stage is not reimported");
+assert.deepEqual(h.stored.deadlines, [parsed[2], pending], "a removed individual stage is not reimported");
 assert.ok(h.remote.starred.includes("cvpr99"), "removing one stage retains edition star");
 await h.api.handle({ action: "remove", item: h.stored.deadlines[0] });
 await h.settle();
 assert.ok(!h.remote.starred.includes("cvpr99"), "removing final stage unstars edition");
 h.remote.starred.push("cvpr99");
 await h.settle();
-assert.equal(h.stored.deadlines.length, 2, "re-starring an edition restores its stages");
+assert.equal(h.stored.deadlines.length, 3, "re-starring an edition restores its stages");
+await h.api.handle({ action: "removeConference", conferenceId: "acl99" });
+await h.settle();
+assert.ok(!h.remote.starred.includes("acl99"), "removing a pending conference unstars it");
+assert.deepEqual(h.stored.deadlines, [parsed[1], parsed[2]]);
 const manual = { title: "My private deadline", datetime: "2099-01-01T00:00:00Z" };
 const first = harness({ deadlines: [manual, parsed[0]] });
 await first.settle();
@@ -260,6 +267,13 @@ const reimport = harness({ starSync: { enabled: false }, deadlines: [{ ...parsed
 await reimport.api.handle({ action: "addMany", items: [parsed[2]] });
 assert.equal(reimport.stored.deadlines.length, 1);
 assert.equal(reimport.stored.deadlines[0].datetime, parsed[2].datetime, "reimport updates an existing card's old deadline");
+const ics = { source: "ccfddl", title: parsed[2].title, datetime: parsed[2].datetime };
+await reimport.api.handle({ action: "add", item: ics });
+assert.equal(reimport.stored.deadlines.length, 1, "ICS fallback does not duplicate a previously linked stage");
+assert.equal(reimport.stored.deadlines[0].conferenceDeadlineId, parsed[2].conferenceDeadlineId);
+const privateCopy = { ...ics, source: "manual" };
+await reimport.api.handle({ action: "add", item: privateCopy });
+assert.equal(reimport.stored.deadlines.length, 2, "manual dates remain separate from linked stages");
 const migratingStars = harness({ starSync: { enabled: true, account: "alice" }, deadlines: [legacy] });
 migratingStars.remote.starred = [];
 await migratingStars.api.handle({ action: "refreshDeadlines" });
@@ -272,3 +286,90 @@ scheduled.state.onAlarm({ name: "ccfddl-deadline-sync" });
 await new Promise((resolve) => setImmediate(resolve));
 assert.equal(scheduled.stored.deadlines[0].datetime, parsed[2].datetime, "background alarm refreshes without a popup or website tab");
 console.log("Public deadline sync: rescheduling, timezone, legacy migration, manual isolation, offline retention, alarm and concurrent mutations passed");
+
+const local = harness({ starSync: { enabled: false }, deadlines: [manual] });
+local.state.tabs = false;
+local.state.catalog = catalog.slice(catalog.indexOf("- title: ACL"));
+const refresh = () => local.api.handle({ action: "refreshDeadlines" });
+const rounds = harness({ starSync: { enabled: false } });
+rounds.state.catalog = local.state.catalog.replace("deadline: TBD", "deadline: TBD\n    - deadline: TBD");
+const twoPending = copy(rounds.context.CcfddlConferenceParser.parseAllConfYaml(rounds.state.catalog));
+await rounds.api.handle({ action: "addMany", items: twoPending });
+assert.equal(rounds.stored.deadlines.length, 2, "identically titled TBD rounds have separate identities");
+await rounds.api.handle({ action: "remove", item: twoPending[0] });
+rounds.state.catalog = rounds.state.catalog.replaceAll("TBD", "'2099-06-01 12:00:00'");
+await rounds.api.handle({ action: "refreshDeadlines" });
+assert.equal(rounds.stored.deadlines.length, 1);
+assert.equal(rounds.stored.deadlines[0].conferenceDeadlineId, "acl99:1:deadline", "removed TBD rounds stay hidden after publication");
+assert.equal(rounds.stored.deadlines[0].datetime, "2099-06-01T12:00:00.000Z");
+for (const invalid of [
+  { title: "Private", source: "manual", datetime: "TBD" },
+  { ...pending, conferenceId: "other" }, { ...pending, datetime: "unknown" },
+]) {
+  await assert.rejects(local.api.handle({ action: "addMany", items: [pending, invalid] }));
+  assert.deepEqual(local.stored.deadlines, [manual]);
+}
+await local.api.handle({ action: "addMany", items: [pending] });
+await local.api.handle({ action: "addMany", items: [pending] });
+assert.deepEqual(local.stored.deadlines, [manual, pending]);
+assert.equal((await refresh()).updated, 0, "a TBD-only catalog is valid");
+local.state.fail = true;
+await assert.rejects(refresh());
+assert.deepEqual(local.stored.deadlines, [manual, pending]);
+local.state.fail = false;
+const published = local.state.catalog.replace("deadline: TBD",
+  "abstract_deadline: '2099-05-01 23:59:59'\n      deadline: '2099-05-08 23:59:59'");
+const changedStages = harness({ starSync: { enabled: false }, deadlines: [pending] });
+changedStages.state.catalog = catalog.slice(0, catalog.indexOf("- title: ACL"));
+await changedStages.api.handle({ action: "refreshDeadlines" });
+assert.deepEqual(changedStages.stored.deadlines, [pending], "a temporarily missing edition stays tracked");
+changedStages.state.catalog = published.replace("      deadline: '2099-05-08 23:59:59'", "");
+await changedStages.api.handle({ action: "refreshDeadlines" });
+assert.deepEqual(changedStages.stored.deadlines.map((item) => item.deadlineStage), ["abstract_deadline"],
+  "the first published stage can replace a provisional timeline without leaving a phantom TBD");
+changedStages.state.catalog = published;
+await changedStages.api.handle({ action: "refreshDeadlines" });
+assert.equal(changedStages.stored.deadlines.length, 2, "later publication of the paper deadline is still tracked");
+local.state.catalog = published;
+local.state.onAlarm({ name: "ccfddl-deadline-sync" });
+await new Promise((resolve) => setImmediate(resolve));
+assert.equal(local.calls.length, 0, "publication does not require website star sync");
+assert.deepEqual(local.stored.deadlines.map((item) => item.datetime), [
+  manual.datetime, "2099-05-08T23:59:59.000Z", "2099-05-01T23:59:59.000Z",
+]);
+const announced = copy(local.stored.deadlines);
+assert.equal((await refresh()).updated, 0);
+local.state.catalog = catalog;
+await refresh();
+await local.api.handle({ action: "addMany", items: [pending] });
+assert.deepEqual(local.stored.deadlines, announced, "a stale import or temporary TBD cannot erase a published date");
+
+let finishPublication;
+local.state.catalog = published.replace("    timezone:", "    - deadline: '2099-07-01 12:00:00'\n    timezone:");
+local.state.fetchHold = new Promise((resolve) => { finishPublication = resolve; });
+const publication = refresh();
+await new Promise((resolve) => setImmediate(resolve));
+await local.api.handle({ action: "remove", item: announced[2] });
+finishPublication();
+await publication;
+assert.deepEqual(local.stored.deadlines.map((item) => item.conferenceDeadlineId), [
+  undefined, "acl99:0:deadline", "acl99:1:deadline",
+], "additional rounds are followed without restoring a concurrently removed stage");
+await local.api.handle({ action: "removeConference", conferenceId: "acl99" });
+await refresh();
+assert.deepEqual(local.stored.deadlines, [manual], "removing the pending edition ends tracking");
+
+const starred = harness();
+starred.remote.starred = ["acl99", "missing"];
+await starred.settle();
+assert.deepEqual(starred.stored.deadlines, [pending]);
+assert.equal(starred.stored.starSync.unavailable, 1, "only missing editions are unavailable");
+starred.state.catalog = published;
+await starred.settle();
+assert.deepEqual(starred.stored.deadlines, announced.slice(1));
+await starred.api.handle({ action: "remove", item: announced[2] });
+await starred.settle();
+await starred.api.handle({ action: "disconnect" });
+await starred.api.handle({ action: "refreshDeadlines" });
+assert.deepEqual(starred.stored.deadlines, [announced[1]], "disconnect keeps local stage exclusions");
+console.log("TBD tracking: validated imports, automatic publication, additional rounds, deletions and star sync passed");

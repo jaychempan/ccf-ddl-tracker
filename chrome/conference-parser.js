@@ -170,11 +170,27 @@ function parseDeadlineWithTimezone(deadline, timezone) {
   return Number.isFinite(value.getTime()) ? value.toISOString() : null;
 }
 
+function isConferenceId(id) {
+  return typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._&+'-]{0,99}$/.test(id);
+}
+
+// The catalog retains TBDs from past editions. Use a recognizable conference
+// end date only to exclude finished events, never as a submission deadline.
+function canTrackTbd(edition, now) {
+  if (!isConferenceId(edition.id) || !/^\d{4}$/.test(edition.year) || Number(edition.year) < new Date(now).getUTCFullYear()) return false;
+  const range = edition.date?.match(/^([a-z]+) \d{1,2}\s*[-–]\s*(?:([a-z]+) )?(\d{1,2}), (\d{4})$/i);
+  if (!range) return true;
+  const end = Date.parse([range[2] || range[1], range[3], range[4], "23:59:59 GMT-1200"].join(" "));
+  return !Number.isFinite(end) || end >= now;
+}
+
 // Parse the generated allconf.yml subset by collecting an entire edition first.
 // Its timezone/place usually follow timeline entries; emitting on each line would
 // apply the previous edition's timezone. Star keys are edition IDs, not series keys.
 function parseAllConfYaml(text) {
   const conferences = [];
+  const stages = ["abstract_deadline", "deadline", "rebuttal_deadline", "decision_deadline"];
+  const now = Date.now();
   let conference, edition, round;
   const scalar = (value) => value.trim().replace(/^['"]|['"]$/g, "");
   for (const line of text.split(/\r?\n/)) {
@@ -193,20 +209,25 @@ function parseAllConfYaml(text) {
       round = null;
     } else if (["description", "sub"].includes(key)) conference[key] = value;
     else if (["ccf", "core", "thcpl"].includes(key)) conference.rank[key] = value;
-    else if (edition && ["id", "link", "timezone", "place"].includes(key)) edition[key] = value;
-    else if (edition && /^(abstract_deadline|deadline|rebuttal_deadline|decision_deadline)$/.test(key)) {
+    else if (edition && ["id", "link", "timezone", "place", "date"].includes(key)) edition[key] = value;
+    else if (edition && stages.includes(key)) {
       if (line.trim().startsWith("- ") || !round) {
         round = {};
         edition.rounds.push(round);
       }
       round[key] = value;
+      if (/^TBD$/i.test(value)) edition.hasTbd = true;
     } else if (round && key === "comment") round.comment = value;
   }
   const items = [];
   for (const conf of conferences) for (const ed of conf.editions) {
+    // Keep following this edition after its first date is published. Other
+    // rounds or stages may be announced in a later catalog revision.
+    const followEdition = ed.hasTbd && canTrackTbd(ed, now);
     for (const [roundIndex, entry] of ed.rounds.entries()) {
-      for (const stage of ["abstract_deadline", "deadline", "rebuttal_deadline", "decision_deadline"]) {
-        const datetime = parseDeadlineWithTimezone(entry[stage], ed.timezone);
+      for (const stage of stages) {
+        const pending = followEdition && /^TBD$/i.test(entry[stage]);
+        const datetime = pending ? "TBD" : parseDeadlineWithTimezone(entry[stage], ed.timezone);
         if (!datetime) continue;
         const suffix = [entry.comment, stage === "deadline" ? "" : stage.replace("_deadline", "")].filter(Boolean).join(" · ");
         let url = "";
@@ -216,6 +237,7 @@ function parseAllConfYaml(text) {
           title: `${conf.title} ${ed.year}${suffix ? ` (${suffix})` : ""}`,
           datetime, url, description: conf.description || "", sub: conf.sub || "",
           rank: conf.rank, place: ed.place || "",
+          ...(followEdition ? { followEdition: true } : {}),
           ...(ed.id ? {
             conferenceId: ed.id, conferenceDeadlineId: `${ed.id}:${roundIndex}:${stage}`,
             conferenceTitle: `${conf.title} ${ed.year}`, deadlineStage: stage,
@@ -267,7 +289,12 @@ function reconcileConferenceDeadlines(saved, catalog) {
     }
     if (matches.length !== 1) { unmatched++; return item; }
     const latest = matches[0];
-    if (!latest.conferenceDeadlineId || !Number.isFinite(Date.parse(latest.datetime))) { unmatched++; return item; }
+    // A missing or provisional source value must never erase a known date.
+    const stillPending = item.datetime === "TBD" && latest.datetime === "TBD";
+    if (!latest.conferenceDeadlineId || (!stillPending && !Number.isFinite(Date.parse(latest.datetime)))) {
+      unmatched++;
+      return item;
+    }
     const merged = { ...item, ...latest };
     if (JSON.stringify(merged) !== JSON.stringify(item)) updated++;
     return merged;
@@ -275,4 +302,4 @@ function reconcileConferenceDeadlines(saved, catalog) {
   return { deadlines, updated, unmatched };
 }
 
-globalThis.CcfddlConferenceParser = { parseAllConfYaml, reconcileConferenceDeadlines };
+globalThis.CcfddlConferenceParser = { isConferenceId, parseAllConfYaml, reconcileConferenceDeadlines };

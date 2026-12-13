@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
         name="description"
-        content="CCF DDL Tracker v2.7: official deadline refresh, compact conference cards, optional CCFDDL star sync, and calendar exports."
+        content="Track CCFDDL conferences with TBD deadlines in CCF DDL Tracker v2.8. Saved cards update automatically when CCFDDL publishes dates."
         data-i18n-content="meta.description"
     >
     <title>CCF DDL Tracker: 一键添加和管理你的截止日期</title>
@@ -83,7 +83,7 @@
             </picture>
             <h1>CCF DDL Tracker</h1>
             <p class="project-subtitle" data-i18n="home.subtitle">An open source Chrome extension for tracking CCF deadlines</p>
-            <p class="project-subtitle" data-i18n="home.release">v2.7 · Saved cards stay up to date</p>
+            <p class="project-subtitle" data-i18n="home.release">v2.8 · Track conferences with TBD deadlines</p>
         </section>
 
         <div class="hero-actions">
@@ -101,13 +101,22 @@
 
         <section class="preview-showcase">
             <div class="preview-scroller" data-preview-scroller>
+                <article class="preview-panel" id="preview-v28" data-preview-slide>
+                    <div class="preview-copy">
+                        <span class="eyebrow" data-i18n="home.preview.v28.eyebrow">Version 2.8</span>
+                        <h3 data-i18n="home.preview.v28.title">Track conferences with TBD dates</h3>
+                        <p data-i18n="home.preview.v28.body">Search for a conference such as ICCV 2027 and add it while the deadline is still TBD. Once CCFDDL publishes a date, the same card starts counting down at the next refresh. The preview uses example dates.</p>
+                    </div>
+                    <img src="./previewv2.8.png" alt="Example ICCV 2027 card with a TBD deadline and the same card after dates are available" width="1040" height="800" fetchpriority="high" data-i18n-alt="home.preview.v28.imageAlt">
+                </article>
+
                 <article class="preview-panel" id="preview-v27" data-preview-slide>
                     <div class="preview-copy">
                         <span class="eyebrow" data-i18n="home.preview.v27.eyebrow">Version 2.7</span>
                         <h3 data-i18n="home.preview.v27.title">Saved cards follow deadline changes</h3>
                         <p data-i18n="home.preview.v27.body">Open the popup or click Refresh to sync official deadline changes without signing in. Background checks run every six hours. The image shows the v2.6 card layout as an interface reference, using example dates.</p>
                     </div>
-                    <img src="./previewv2.6.png" alt="v2.6 card layout reference for CCF DDL Tracker, with example dates; v2.7 adds official deadline refresh" width="1040" height="800" fetchpriority="high" data-i18n-alt="home.preview.v27.imageAlt">
+                    <img src="./previewv2.6.png" alt="v2.6 card layout reference for CCF DDL Tracker, with example dates; v2.7 adds official deadline refresh" width="1040" height="800" loading="lazy" data-i18n-alt="home.preview.v27.imageAlt">
                 </article>
 
                 <article class="preview-panel" id="preview-v26" data-preview-slide>
@@ -233,14 +242,15 @@
             </div>
 
             <div class="preview-dots" role="group" aria-label="Choose a release preview" data-i18n-aria-label="home.preview.tabsLabel">
-                <button class="preview-dot is-active" type="button" data-preview-target="0" aria-controls="preview-v27" aria-pressed="true" aria-label="v2.7" title="v2.7"></button>
-                <button class="preview-dot" type="button" data-preview-target="1" aria-controls="preview-v26" aria-pressed="false" aria-label="v2.6" title="v2.6"></button>
-                <button class="preview-dot" type="button" data-preview-target="2" aria-controls="preview-v25" aria-pressed="false" aria-label="v2.5" title="v2.5"></button>
-                <button class="preview-dot" type="button" data-preview-target="3" aria-controls="preview-v24" aria-pressed="false" aria-label="v2.4" title="v2.4"></button>
-                <button class="preview-dot" type="button" data-preview-target="4" aria-controls="preview-v23" aria-pressed="false" aria-label="v2.3" title="v2.3"></button>
-                <button class="preview-dot" type="button" data-preview-target="5" aria-controls="preview-v22" aria-pressed="false" aria-label="v2.2" title="v2.2"></button>
-                <button class="preview-dot" type="button" data-preview-target="6" aria-controls="preview-v21" aria-pressed="false" aria-label="v2.1" title="v2.1"></button>
-                <button class="preview-dot" type="button" data-preview-target="7" aria-controls="preview-v20" aria-pressed="false" aria-label="v2.0" title="v2.0"></button>
+                <button class="preview-dot is-active" type="button" data-preview-target="0" aria-controls="preview-v28" aria-pressed="true" aria-label="v2.8" title="v2.8"></button>
+                <button class="preview-dot" type="button" data-preview-target="1" aria-controls="preview-v27" aria-pressed="false" aria-label="v2.7" title="v2.7"></button>
+                <button class="preview-dot" type="button" data-preview-target="2" aria-controls="preview-v26" aria-pressed="false" aria-label="v2.6" title="v2.6"></button>
+                <button class="preview-dot" type="button" data-preview-target="3" aria-controls="preview-v25" aria-pressed="false" aria-label="v2.5" title="v2.5"></button>
+                <button class="preview-dot" type="button" data-preview-target="4" aria-controls="preview-v24" aria-pressed="false" aria-label="v2.4" title="v2.4"></button>
+                <button class="preview-dot" type="button" data-preview-target="5" aria-controls="preview-v23" aria-pressed="false" aria-label="v2.3" title="v2.3"></button>
+                <button class="preview-dot" type="button" data-preview-target="6" aria-controls="preview-v22" aria-pressed="false" aria-label="v2.2" title="v2.2"></button>
+                <button class="preview-dot" type="button" data-preview-target="7" aria-controls="preview-v21" aria-pressed="false" aria-label="v2.1" title="v2.1"></button>
+                <button class="preview-dot" type="button" data-preview-target="8" aria-controls="preview-v20" aria-pressed="false" aria-label="v2.0" title="v2.0"></button>
             </div>
         </section>
 
@@ -262,7 +272,7 @@
                         <span class="feature-title" data-i18n="home.features.import.title">CCFDDL import flow</span>
                         <ul>
                             <li data-i18n="home.features.import.item1">Import the CCFDDL dataset over HTTPS, with independent Chinese and English ICS fallbacks.</li>
-                            <li data-i18n="home.features.import.item2">Add an edition once; saved dates refresh on opening the popup, on Refresh, and every six hours without signing in.</li>
+                            <li data-i18n="home.features.import.item2">Save conferences even when the deadline is TBD. The extension checks for dates when you open the popup, click Refresh, and every six hours in the background. No sign-in needed.</li>
                         </ul>
                     </li>
                     <li>
@@ -375,6 +385,6 @@
         </div>
     </footer>
 
-    <script src="./script.js?v=d96e9c5315ad"></script>
+    <script src="./script.js?v=16d20c88f088"></script>
 </body>
 </html>

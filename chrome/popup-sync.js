@@ -15,7 +15,7 @@
       disabled: "登录后合并会议收藏，手动 DDL 留在本地。", pending: "等待同步…",
       synced: "收藏已同步", open_website: "打开 CCFDDL 即可继续同步", sign_in: "请在 CCFDDL 使用 GitHub 登录",
       account_changed: "网站账号已变更，请关闭后重新开启此选项。", retry: "暂未同步，操作已保留。点击刷新重试。",
-      invalid_catalog: "会议数据暂不可用，请稍后刷新", unavailable: "项收藏暂无截止时间", busy: "正在同步…", refresh: "刷新截止日期与网站收藏",
+      invalid_catalog: "会议数据暂不可用，请稍后刷新", unavailable: "项收藏暂未匹配到会议", busy: "正在同步…", refresh: "刷新截止日期与网站收藏",
     },
     en: {
       login: "Sign in with GitHub and merge CCFDDL stars", click_sync: "Click to refresh stars", continue_login: "Click to continue sign-in", manage_account: "Click to switch accounts in Settings",
@@ -23,7 +23,7 @@
       disabled: "Sign in to merge conference stars. Manual DDLs stay local.", pending: "Sync pending…",
       synced: "Stars synced", open_website: "Open CCFDDL to resume sync", sign_in: "Sign in with GitHub on CCFDDL",
       account_changed: "Website account changed. Turn this option off and on to reconnect.", retry: "Changes saved for retry. Click refresh to try again.",
-      invalid_catalog: "Conference data is unavailable; refresh later", unavailable: "star(s) have no deadline yet", busy: "Syncing…", refresh: "Refresh deadlines and website stars",
+      invalid_catalog: "Conference data is unavailable; refresh later", unavailable: "star(s) could not be matched", busy: "Syncing…", refresh: "Refresh deadlines and website stars",
     },
   };
   function renderSync() {

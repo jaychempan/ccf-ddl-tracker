@@ -140,6 +140,14 @@ await check("deadline equality displays zero until expiration and then selects t
   assert.deepEqual(h.plan([deadline(NOW - 1)]), { text: "", nextRefreshAt: null });
 });
 
+await check("TBD stages do not set the badge or schedule a badge alarm", async () => {
+  const h = createHarness();
+  const pending = { conferenceId: "iccv27", datetime: "TBD" };
+  const dated = deadline(NOW + 2.5 * DAY);
+  assert.deepEqual(h.plan([pending]), { text: "", nextRefreshAt: null });
+  assert.deepEqual(h.plan([pending, dated]), h.plan([dated]));
+});
+
 await check("malformed records are ignored while valid unsorted future deadlines remain usable", async () => {
   const h = createHarness();
   const entries = [null, [], "bad", 5, {}, { datetime: null }, { datetime: true },
