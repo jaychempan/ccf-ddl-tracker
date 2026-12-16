@@ -93,13 +93,10 @@
             </p>
 
             <h2 id="local" data-i18n="privacy.local.title">Local Storage</h2>
-            <p data-i18n-html="privacy.local.body">The extension stores saved deadlines, imported conferences, hidden stages and display preferences in <code>chrome.storage.local</code> in your browser profile. Optional star sync also stores your GitHub login, pending conference IDs and sync status locally.</p>
-            <p data-i18n="privacy.site">This website saves your language choice in local storage in your browser. The website loads fonts from Google Fonts.</p>
-            <p data-i18n-html="privacy.searchCache">The extension caches trackable stages from the public catalog and public star counts in <code>chrome.storage.local</code> across browser restarts. Each stays valid for 24 hours after the last successful download. The next search requests an update for any expired data. Manual refresh bypasses the cache. The cache excludes search terms, personal stars, login details and manual entries.</p>
+            <p data-i18n-html="privacy.local.body">The extension stores saved deadlines, imported conferences, hidden stages and display preferences in <code>chrome.storage.local</code> in your browser profile. Optional star sync also stores your GitHub login, pending conference IDs and sync status locally. The extension caches the public catalog and star counts for 24 hours and headlines for six hours. This website remembers your language locally and loads fonts from Google Fonts.</p>
 
             <h2 id="sources" data-i18n="privacy.sources.title">External Data Sources</h2>
-            <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog over HTTPS to import conferences and check saved dates, including TBD entries. The popup checks at most once an hour. Background checks run every six hours. Clicking Refresh checks immediately. These checks send no login credentials. Imports can also use fallback ICS feeds. Search can reuse the public catalog from deadline checks, so it adds no startup requests. The extension requests sitewide star counts by edition from ccfddl.com/api/bootstrap as needed during search. Clicking Refresh beside My deadlines also requests these counts, even if you haven’t opened search. The anonymous request omits cookies, account details, search terms and saved deadlines. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars, send star changes and fetch conference dates. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
-            <p data-i18n="privacy.news">When Show conference news is on (the default), the extension fetches public headlines from raw.githubusercontent.com while the list is visible. It caches them locally for six hours and retries failed requests after 30 minutes. It sends no saved deadlines, account details or cookies with this request. Turn the option off in Settings to stop news requests.</p>
+            <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog and star counts over HTTPS and can use fallback ICS feeds. Conference news, enabled by default, loads from raw.githubusercontent.com and can be disabled in Settings. Public requests omit cookies, search terms and saved dates. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars and sync changes. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
 
             <h2 id="sync" data-i18n="privacy.sync.title">Your Sync Choices</h2>
             <p data-i18n="privacy.sync.body">Sync is off until you connect it. You can disconnect in Settings at any time. Disconnecting retains local deadlines and existing website stars, clears the extension’s sync account/state and cancels pending sync operations. It does not delete your CCFDDL account or sign you out of the website. Website stars and GitHub sign-in are handled by those services under their own policies.</p>
@@ -137,6 +134,6 @@
         </div>
     </footer>
 
-    <script src="../script.js?v=fa77dcfa1832"></script>
+    <script src="../script.js?v=74fd5aba08ec"></script>
 </body>
 </html>

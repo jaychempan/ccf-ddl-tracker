@@ -86,56 +86,40 @@
     <main class="site-main" id="main">
         <article class="article-shell">
             <h1 data-i18n="guide.title">Guide</h1>
-            <p data-i18n="guide.intro">Start with the Chrome popup in CCF DDL Tracker v3.0. Learn how to find a conference, track its stages and plan around other deadlines.</p>
+            <p data-i18n="guide.intro">CCF DDL Tracker v3.0 puts conference and personal deadlines on one calendar. Learn how to import a conference, follow date changes and sync your CCFDDL stars.</p>
 
-            <h2 id="openPopup" data-i18n="guide.openPopup.title">Open the Popup or a Wider View</h2>
-            <p data-i18n-html="guide.openPopup.body">Pin the extension and click its toolbar icon. For more room, right-click the icon and choose Options. A wide tab shows the list and calendar side by side using the same saved deadlines. <a href="../media/v3/wide-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></p>
+            <h2 id="openPopup" data-i18n="guide.openPopup.title">Open the Popup</h2>
+            <p id="filter" data-i18n="guide.openPopup.body">Pin the extension to the toolbar and click its icon. Filter by Next 7 days, TBD or Past, or select a date in the calendar. Right-click the icon and choose Options for a side-by-side list and calendar on wide screens.</p>
 
             <h2 id="manual" data-i18n="guide.manual.title">Add a Deadline Manually</h2>
-            <p data-i18n-html="guide.manual.body">Click + next to the search box, enter a title, date, time and optional link, then pick one of eight icons. Choose Add another stage to enter multiple deadlines at once. To add dates later, choose Add stage on a saved manual deadline or group. Check the time zone before saving. <a href="../media/v3/manual-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></p>
+            <p data-i18n="guide.manual.body">Click + beside search, enter a title, date and time, then pick an icon. Use Add another stage to group a draft, review and final copy on one card. Dates use the selected time zone.</p>
 
-            <h2 id="filter" data-i18n="guide.filter.title">Filter Your Deadlines</h2>
-            <p data-i18n-html="guide.filter.body">Under My deadlines, choose Next 7 days for upcoming cards, TBD for cards awaiting a date or Past for finished cards. All restores the full list. A conference with several stages is grouped by its next deadline. <a href="../media/v3/list-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></p>
-
-            <h2 id="agenda" data-i18n="guide.agenda.title">Browse the Deadline Calendar</h2>
-            <p data-i18n-html="guide.agenda.body">In the popup, click the calendar icon beside My deadlines. Choose a date to see that day’s deadlines in your display time zone. Select All dates to clear the filter. Today returns to the current month and clears the selection. <a href="../media/v3/calendar-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></p>
-            <p data-i18n="guide.agenda.dots">Calendar dots use the same colors as list icons and countdowns. Each dot shows the next deadline on that day. Red means less than 24 hours remain, yellow means at least 24 hours but less than 7 days, and blue means 7 days or more. Gray means all deadlines that day have passed. TBD stages appear once a date is available.</p>
-
-            <h2 id="badge" data-i18n="guide.badge.title">Read the Countdown and Toolbar Badge</h2>
-            <p data-i18n="guide.badge.body">The toolbar badge shows whole days until the next confirmed deadline, even when you filter the list. The background is blue for 7 days or more and yellow for 1 to 6 full days. With less than 24 hours left, the badge shows 0 on red. Past and TBD stages are excluded. The badge updates after edits, at day-count changes and when a deadline passes. Browser sleep can delay updates.</p>
+            <h2 id="badge" data-i18n="guide.badge.title">Read the Toolbar Badge</h2>
+            <p data-i18n="guide.badge.body">The toolbar badge shows whole days until the next deadline. It is blue for 7 days or more, yellow below 7 days and red with a white 0 below 24 hours. Open the popup for hours and minutes. Past and TBD dates do not count.</p>
 
             <h2 id="import" data-i18n="guide.import.title">Import Conferences from CCFDDL</h2>
-            <p data-i18n-html="guide.import.body">Click the search box or press / and enter a conference name or year. Leave the field empty to browse Most starred or Due soon. Expand a result to review the submission rounds, then choose Add conference to save that edition’s stages, source time zones and official links. Press Esc to close search. <a href="../media/v3/search-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></p>
-            <p data-i18n="guide.tags">Search results and saved cards share your conference tag settings. You can search as soon as the catalog loads, even while star counts are loading. The catalog and public star counts each refresh on the next search after 24 hours. If the main source fails, the tracker tries the Chinese and English ICS feeds. Entries without an edition ID stay separate and local.</p>
-
-            <h2 id="refresh" data-i18n="guide.refresh.title">Choose What to Refresh</h2>
-            <ul>
-                <li data-i18n="guide.refresh.home">Click Refresh beside My deadlines to bypass the cache, even before opening search. This updates the catalog, public star counts and rankings, checks imported dates, TBD stages and tags, and refreshes news and personal stars if enabled.</li>
-                <li data-i18n="guide.refresh.search">Click the refresh icon in the search field to bypass the cache and update only the public catalog, tags, star counts and result order.</li>
-                <li data-i18n="guide.refresh.account">Click the connected account icon to sync your personal website stars only.</li>
-            </ul>
-            <p data-i18n="guide.refresh.status">The button beside My deadlines briefly shows ✓ when all updates succeed. If a source fails, the tracker shows a notice and keeps the last available data for that source.</p>
+            <p data-i18n="guide.import.body">Click the search field or press / to find a conference. Browse Most starred or Due soon, then click Add conference to save the available stages for that edition. Both views use your tag settings. Refresh inside search to update the public catalog and counts.</p>
 
             <h2 id="tbd" data-i18n="guide.tbd.title">Track a TBD Deadline</h2>
             <p data-i18n="guide.tbd.body">Search by name and year with or without a space, such as ICCV2027 or ICCV 2027, then click Add conference. You can track TBD deadlines for this year’s and future editions. A TBD stage has no countdown, does not affect the toolbar badge, and cannot be exported to a calendar. Once CCFDDL publishes dates, the next refresh updates the card and adds new stages for that edition.</p>
 
             <h2 id="deadlineSync" data-i18n="guide.deadlineSync.title">Keep saved deadlines up to date</h2>
-            <p data-i18n="guide.deadlineSync.body">Opening the popup checks imported deadlines, including TBD entries, at most once an hour. Background checks run independently every six hours. Click Refresh beside My deadlines to check the public CCFDDL catalog immediately. No sign-in or website tab is required. The extension links older entries when it finds a unique match. It keeps saved dates when the match is ambiguous, the date is unavailable or the network fails. Re-add an unmatched conference to link it. Manual deadlines stay as entered.</p>
+            <p id="refresh" data-i18n="guide.deadlineSync.body">Opening the popup checks conference dates at most once an hour. Background checks run every six hours. Refresh beside My deadlines also updates the catalog, public star counts and, when enabled, news and personal stars. Failed requests keep saved data. Manual dates stay as entered.</p>
 
             <h2 id="cards" data-i18n="guide.cards.title">One Card per Conference Edition</h2>
-            <p data-i18n-html="guide.cards.body">A conference card counts down to the next stage. Expand it to see all stages and submission rounds. Removing a stage hides it locally. Choose Remove at the bottom to delete all saved stages for the edition. <a href="../media/v3/stages-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></p>
+            <p data-i18n="guide.cards.body">A conference card counts down to its next stage. Click the card to see all stages and submission rounds. Removing one stage hides it locally. Remove at the bottom deletes all saved stages for that edition.</p>
 
             <h2 id="sync" data-i18n="guide.sync.title">Connect Your CCFDDL Stars</h2>
             <ol>
-                <li data-i18n="guide.sync.step1">Click the account icon beside My deadlines. If a signed-in ccfddl.com tab is already open, the extension connects directly. Otherwise, sign in with GitHub on the site that opens.</li>
-                <li data-i18n="guide.sync.step2">Keep that website tab open. The first sync merges your stars and imports upcoming stages, including those marked TBD. Stars sync every 15 minutes. Opening the tracker triggers a sync only if the interval has elapsed. Opening the CCFDDL website or adding or removing a conference in the tracker triggers an immediate sync.</li>
-                <li data-i18n="guide.sync.step3">Once connected, click the account icon to sync personal stars alone or hover to see status. Uncheck Sync website stars in Settings to disconnect. Refresh the website to see extension changes.</li>
+                <li data-i18n="guide.sync.step1">Click the small account icon beside My deadlines. An open, signed-in ccfddl.com tab connects directly; otherwise sign in with GitHub on the website that opens.</li>
+                <li data-i18n="guide.sync.step2">Keep that website tab open. The first sync merges your stars and imports upcoming stages, including those marked TBD. After that, sync runs every 15 minutes or when you click Refresh.</li>
+                <li data-i18n="guide.sync.step3">Once connected, click the account icon to refresh stars directly or hover to see status. Uncheck Sync website stars in Settings to disconnect. Refresh the website to see extension changes.</li>
             </ol>
-            <p data-i18n="guide.sync.removal">With sync enabled, removing a conference or its last saved stage removes its website star. Removing a star on the website removes the linked stages in the tracker. Manual deadlines and older imports without an edition ID stay local. Re-add a conference from the current import list to link it.</p>
+            <p data-i18n="guide.sync.removal">With sync enabled, removing a conference or its last saved stage removes its website star. Website unstars remove linked local stages. Manual deadlines and older imports without an edition ID stay local; re-add a conference from the current import list to link it.</p>
             <p data-i18n="guide.sync.recovery">Offline changes are saved for retry. If you switch website accounts, disconnect and reconnect to resume sync. Stars missing from the CCFDDL catalog remain on the website.</p>
 
             <h2 id="calendar" data-i18n="guide.calendar.title">Add a Deadline to Calendar</h2>
-            <p data-i18n="guide.calendar.body">Right-click the date on a card to export it. To choose another stage, expand the conference or custom group and click the stage’s calendar icon. Choose Google Calendar, Apple / iCloud Calendar (.ics) or Download ICS file.</p>
+            <p id="agenda" data-i18n="guide.calendar.body">Right-click a date on a card or expand it and click the calendar icon beside a stage. Add the selected date to Google Calendar or download an ICS file for Apple / iCloud and other calendars.</p>
 
             <div class="markdown-alert markdown-alert-note">
                 <p class="markdown-alert-title" data-i18n="guide.tip.title">Tip</p>
@@ -147,19 +131,18 @@
 
             <h2 id="customize" data-i18n="guide.customize.title">Customize the Display</h2>
             <ul>
-                <li data-i18n="guide.customize.item1">Switch between Chinese and English in the upper right. The gear next to the language button opens Settings.</li>
-                <li data-i18n-html="guide.customize.item2">Click the time zone in the footer. Search for Shanghai, Asia/Shanghai or UTC+8 to find the default zone. Choosing a zone updates both the list and calendar immediately and saves your preference. <a href="../media/v3/timezone-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></li>
-                <li data-i18n="guide.customize.item3">Choose a 24-hour or 12-hour clock. Enable Show hours and minutes in countdowns for more detail.</li>
-                <li data-i18n="guide.customize.item4">Choose whether the year or month comes first in dates.</li>
+                <li data-i18n="guide.customize.item1">Switch between Chinese and English in the upper right.</li>
+                <li data-i18n="guide.customize.item2">Choose a time zone in the footer or Settings. The default is Asia/Shanghai.</li>
+                <li data-i18n="guide.customize.item3">Choose a 24-hour or 12-hour clock and set countdown precision in Settings.</li>
+                <li data-i18n="guide.customize.item4">Change date order between year-first and month-first formats.</li>
                 <li data-i18n="guide.customize.item5">Choose System (default), Light, or Dark appearance. Your saved choice loads asynchronously when the popup opens, so system colors may appear briefly.</li>
-                <li data-i18n-html="guide.customize.news">When there are multiple headlines, the news below search advances every six seconds by default. Hover to pause, click the speaker to pause or resume, or use the arrow to advance. Click a linked headline to read the source. Turn off Show conference news in Settings to hide the row. <a href="../media/v3/dark-en.png" target="_blank" rel="noopener noreferrer">View screenshot</a></li>
             </ul>
 
             <h2 id="links" data-i18n="guide.links.title">Open Official Conference Sites</h2>
-            <p data-i18n="guide.links.body">Click a conference or custom group card to show or hide its deadlines. A linked title opens the website.</p>
+            <p data-i18n="guide.links.body">Click the conference title to open its official website. Click elsewhere on the card to show or hide its stages.</p>
 
             <h2 id="storage" data-i18n="guide.storage.title">Storage Model</h2>
-            <p data-i18n-html="guide.storage.body">Deadlines and preferences are saved in <code>chrome.storage.local</code>. Optional sync shares conference stars with ccfddl.com. Manual deadlines stay local. Disconnecting keeps local deadlines and website stars and cancels pending sync operations.</p>
+            <p data-i18n-html="guide.storage.body">Deadlines and preferences are saved in <code>chrome.storage.local</code>. Optional sync shares conference edition stars with ccfddl.com; manual deadlines stay local. Disconnecting keeps local deadlines and website stars, while cancelling pending sync operations.</p>
         </article>
     </main>
 
@@ -173,6 +156,6 @@
         </div>
     </footer>
 
-    <script src="../script.js?v=fa77dcfa1832"></script>
+    <script src="../script.js?v=74fd5aba08ec"></script>
 </body>
 </html>
