@@ -4,17 +4,29 @@
   const KEY = "starSync";
   const ALARM = "ccfddl-star-sync";
   const DEADLINE_ALARM = "ccfddl-deadline-sync";
+  const STAR_INTERVAL_MINUTES = 15;
+  const POPUP_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+  const recent = (last, now, interval) =>
+    Number.isFinite(last) && last <= now && now - last < interval;
+  const scheduleStarSync = () => chrome.alarms.create(ALARM, { periodInMinutes: STAR_INTERVAL_MINUTES });
   const { isConferenceId: validId, parseAllConfYaml, reconcileConferenceDeadlines } = globalThis.CcfddlConferenceParser;
-  const identity = (item) => item.conferenceDeadlineId || JSON.stringify([item.title, item.datetime, item.source === "manual"]);
-  const ids = (items) => new Set(items.map((item) => item.conferenceId).filter(validId));
+  const isManual = (item) => item?.source === "manual";
+  const hasStageFields = (item) => "manualGroupId" in item || "manualStageId" in item || "manualStageName" in item;
+  const nonempty = (value) => typeof value === "string" && value.trim().length > 0;
+  function identity(item) {
+    if (isManual(item) && hasStageFields(item)) return JSON.stringify(["manual", item.manualGroupId, item.manualStageId]);
+    if (!isManual(item) && item.conferenceDeadlineId) return item.conferenceDeadlineId;
+    return JSON.stringify([item.title, item.datetime, isManual(item)]);
+  }
+  const ids = (items) => new Set(items.filter((item) => !isManual(item)).map((item) => item.conferenceId).filter(validId));
   const isTbd = (item) => item.datetime === "TBD" && item.source === "ccfddl" && validId(item.conferenceId)
     && item.conferenceDeadlineId === `${item.conferenceId}:${item.deadlineRound}:${item.deadlineStage}`
     && Number.isInteger(item.deadlineRound) && item.deadlineRound >= 0
     && /^(abstract_deadline|deadline|rebuttal_deadline|decision_deadline)$/.test(item.deadlineStage);
   let queue = Promise.resolve();
   let syncing = null;
-  let resync = false;
   let refreshingDeadlines = null;
+  let refreshingHome = null;
   const serialize = (work) => {
     const result = queue.then(work);
     queue = result.catch(() => {});
@@ -63,11 +75,21 @@
     }
     return changed;
   }
-  function refreshDeadlines() {
+  async function refreshDeadlines(automatic = false, full = false) {
+    if (refreshingDeadlines) return refreshingDeadlines;
+    // Check before publishing a shared request, so a skipped popup check
+    // cannot absorb a simultaneous manual refresh or six-hour alarm.
+    if (automatic) {
+      const { lastDeadlineCheckAt } = await chrome.storage.local.get({ lastDeadlineCheckAt: null });
+      if (recent(lastDeadlineCheckAt, Date.now(), POPUP_CHECK_INTERVAL_MS)) return { skipped: true };
+    }
+    const initial = await serialize(read);
+    if (!full && initial.deadlines.every(isManual)) return { deadlines: initial.deadlines, updated: 0, unmatched: 0 };
     if (refreshingDeadlines) return refreshingDeadlines;
     refreshingDeadlines = (async () => {
-      const initial = await serialize(read);
-      if (!initial.deadlines.length) return { deadlines: [], updated: 0, unmatched: 0 };
+      const startedAt = Date.now();
+      // Persist attempts across popup and worker restarts, even while offline.
+      await chrome.storage.local.set({ lastDeadlineCheckAt: startedAt });
       const controller = new AbortController();
       let timer;
       try {
@@ -85,6 +107,7 @@
             timer = setTimeout(() => { controller.abort(); reject(new Error("timeout")); }, 15000);
           }),
         ]);
+        await globalThis.CcfddlSearchCache?.saveCatalog(catalog, startedAt, true);
         // Re-read inside the same queue as add/remove and star-sync commits.
         // A response must never resurrect a card removed while fetching.
         return await serialize(async () => {
@@ -100,11 +123,26 @@
             state.revision = (state.revision || 0) + 1;
             await chrome.storage.local.set({ deadlines: result.deadlines, [KEY]: state });
           }
-          return result;
+          return { ...result, catalog, startedAt };
         });
       } finally { clearTimeout(timer); }
     })().finally(() => { refreshingDeadlines = null; });
     return refreshingDeadlines;
+  }
+  // Reconcile before syncing stars so the same public snapshot covers newly
+  // published stages and a signed-in pull cannot overwrite a newer revision.
+  function refreshHome() {
+    if (refreshingHome) return refreshingHome;
+    refreshingHome = (async () => {
+      const result = await refreshDeadlines(false, true).catch(() => null);
+      // A failed public request must not prevent an independent website sync.
+      const starsOk = await requestSync(false, result?.catalog).catch(() => false);
+      if (!result) return { catalog: null, starsOk };
+      const now = Date.now();
+      const items = result.catalog.filter(item => item.datetime === "TBD" || Date.parse(item.datetime) >= now);
+      return { catalog: { items, startedAt: result.startedAt }, starsOk };
+    })().finally(() => { refreshingHome = null; });
+    return refreshingHome;
   }
   async function bridge(tabId, request) {
     let timer;
@@ -129,9 +167,21 @@
     if (!value.user?.login) throw new Error("sign_in");
     return value;
   }
-  async function sync() {
-    const { deadlines, state } = await serialize(read);
-    if (!state.enabled) return;
+  async function sync(automatic, job) {
+    const initial = await serialize(async () => {
+      const { deadlines, state } = await read();
+      if (!state.enabled) return;
+      const now = Date.now();
+      if (automatic && recent(state.lastAttemptAt ?? state.lastSyncedAt, now, STAR_INTERVAL_MINUTES * 60000)) return;
+      // Re-anchor the recurring alarm so opening a popup just before its
+      // scheduled time doesn't cause two pulls or skip a whole interval.
+      state.lastAttemptAt = now;
+      await scheduleStarSync();
+      return { deadlines, state };
+    });
+    if (!initial) return true;
+    const { deadlines, state } = initial;
+    job.pulling = true;
     const assertFresh = async () => {
       const current = await read();
       if (!current.state.enabled || (current.state.revision || 0) !== (state.revision || 0)) {
@@ -151,8 +201,7 @@
           await chrome.storage.local.set({ [KEY]: state });
         });
       }
-      const text = await bridge(tab, { action: "catalog" });
-      const catalog = parseAllConfYaml(text);
+      const catalog = job.catalog ?? parseAllConfYaml(await bridge(tab, { action: "catalog" }));
       if (!catalog.some((item) => validId(item.conferenceId))) throw new Error("invalid_catalog");
       state.pending ||= {};
       for (const [id, starred] of Object.entries(state.pending).slice(0, 5)) {
@@ -170,8 +219,8 @@
       for (const [id, value] of Object.entries(state.pending)) {
         if (value) selected.add(id); else selected.delete(id);
       }
-      const updated = deadlines.filter((item) => !validId(item.conferenceId) || selected.has(item.conferenceId))
-        .map((item) => item.conferenceId
+      const updated = deadlines.filter((item) => isManual(item) || !validId(item.conferenceId) || selected.has(item.conferenceId))
+        .map((item) => !isManual(item) && item.conferenceId
           ? reconcileConferenceDeadlines([item], catalog).deadlines[0] : item);
       const excluded = new Set((state.excluded || []).filter((key) => selected.has(key.split(":")[0])));
       state.excluded = [...excluded];
@@ -184,23 +233,68 @@
         await assertFresh();
         await chrome.storage.local.set({ deadlines: updated, [KEY]: state });
       });
+      return state.status === "synced";
     } catch (error) {
       await serialize(async () => {
         try { await assertFresh(); }
-        catch { resync = true; return; }
+        catch { job.repeat = true; return; }
         state.status = ["open_website", "sign_in", "account_changed", "invalid_catalog"].includes(error.message) ? error.message : "retry";
         await chrome.storage.local.set({ [KEY]: state });
       });
+      return false;
     }
   }
-  function requestSync() {
-    if (syncing) { resync = true; return syncing; }
+  function requestSync(automatic = false, sharedCatalog) {
+    if (syncing) {
+      // A home refresh can finish its public download during an account
+      // request. Reuse it for the in-flight pull and any revision retry.
+      if (sharedCatalog) syncing.catalog = sharedCatalog;
+      if (!automatic && !(sharedCatalog && syncing.pulling)) syncing.repeat = true;
+      return syncing.promise;
+    }
     // Network work never occupies the local write queue. A changed revision
     // discards the old response and reruns against the latest persisted intent.
-    syncing = (async () => {
-      do { resync = false; await sync(); } while (resync);
+    const job = { catalog: sharedCatalog, repeat: false };
+    syncing = job;
+    job.promise = (async () => {
+      let success;
+      do {
+        job.repeat = false;
+        job.pulling = false;
+        success = await sync(automatic, job);
+        automatic = false; // New user actions queued during a pull are immediate.
+      } while (job.repeat);
+      return success;
     })().finally(() => { syncing = null; });
-    return syncing;
+    return job.promise;
+  }
+  function validateDeadline(item) {
+    if (typeof item?.title !== "string" || (!isTbd(item) && !Number.isFinite(Date.parse(item.datetime)))) throw new Error("invalid_deadline");
+    if (isManual(item) && (item.conferenceId || item.conferenceDeadlineId)) throw new Error("invalid_manual");
+    if (hasStageFields(item)) {
+      if (!isManual(item) || ![item.manualGroupId, item.manualStageId, item.manualStageName].every(nonempty)) {
+        throw new Error("invalid_manual_stage");
+      }
+    }
+  }
+  // Check the original inside the write queue. A retry of a completed conversion
+  // must never consume a newly added single with the same title and time.
+  function replacementIndex(deadlines, original, items) {
+    const groupId = items[0].manualGroupId;
+    if (!isManual(original) || hasStageFields(original) || original.conferenceId || original.conferenceDeadlineId ||
+        !groupId || !items.every((item) => item.manualGroupId === groupId && item.title === original.title) ||
+        !items.some((item) => item.datetime === original.datetime && item.url === original.url) ||
+        new Set(items.map(identity)).size < 2) {
+      throw new Error("invalid_manual_group");
+    }
+    const group = new Set(deadlines.filter((item) => isManual(item) && item.manualGroupId === groupId).map(identity));
+    if (group.size && items.every((item) => group.has(identity(item)))) return -1;
+    const key = identity(original);
+    const matches = deadlines.filter((item) => identity(item) === key);
+    if (group.size || matches.length !== 1 || matches[0].url !== original.url || matches[0].manualIcon !== original.manualIcon) {
+      throw new Error("stale_manual");
+    }
+    return deadlines.indexOf(matches[0]);
   }
   async function mutate(message) {
     const { deadlines, state } = await read();
@@ -208,21 +302,47 @@
     if (message.action === "add" || message.action === "addMany") {
       const items = message.action === "addMany" ? message.items : [message.item];
       if (!Array.isArray(items) || !items.length || items.length > 500) throw new Error("invalid_deadlines");
+      items.forEach(validateDeadline);
+      const groupId = message.appendManualGroupId;
+      if (groupId !== undefined) {
+        if (message.action !== "addMany" || message.replaceManual !== undefined || !nonempty(groupId) ||
+            items.some((item) => item.manualGroupId !== groupId)) throw new Error("invalid_manual_group");
+        if (!deadlines.some((item) => isManual(item) && item.manualGroupId === groupId)) throw new Error("stale_manual");
+      }
       updated = [...deadlines];
+      if (message.replaceManual !== undefined) {
+        const index = replacementIndex(deadlines, message.replaceManual, items);
+        if (index < 0) return deadlines;
+        updated.splice(index, 1);
+      }
       for (const item of items) {
-        if (!item || typeof item.title !== "string" || (!isTbd(item) && !Number.isFinite(Date.parse(item.datetime)))) throw new Error("invalid_deadline");
+        if (isManual(item)) {
+          const key = identity(item);
+          const index = updated.findIndex((entry) => isManual(entry) && identity(entry) === key);
+          if (index < 0) updated.push(item);
+          else if (!item.manualGroupId) {
+            const saved = updated[index];
+            const merged = { ...item, ...saved };
+            if (!saved.url && item.url) merged.url = item.url;
+            updated[index] = merged;
+          }
+          continue;
+        }
         // Two TBD rounds can have identical titles and values. Match by the
         // title/date pair only when one side is a legacy or ICS import.
         const found = updated.findIndex((entry) => {
+          if (isManual(entry)) return false;
           if (entry.conferenceDeadlineId && item.conferenceDeadlineId) {
             return entry.conferenceDeadlineId === item.conferenceDeadlineId;
           }
-          return (entry.source === "manual") === (item.source === "manual")
-            && entry.title === item.title && entry.datetime === item.datetime;
+          return entry.title === item.title && entry.datetime === item.datetime;
         });
         if (found < 0) updated.push(item);
         else {
           const saved = updated[found];
+          // An official refresh can finish between showing a cached result
+          // and clicking Add. Never replace that newer stage with a snapshot.
+          if (message.fromSearchCache && saved.conferenceDeadlineId === item.conferenceDeadlineId) continue;
           if (isTbd(item) && Number.isFinite(Date.parse(saved.datetime))) continue;
           const merged = { ...item, ...saved, rank: { ...saved.rank } };
           for (const field of ["url", "description", "sub", "place"]) merged[field] = saved[field] || item[field] || "";
@@ -239,15 +359,19 @@
           updated[found] = merged;
         }
       }
+    } else if (message.action === "removeManualGroup") {
+      if (!nonempty(message.manualGroupId)) throw new Error("invalid_manual_group");
+      updated = deadlines.filter((item) => !isManual(item) || item.manualGroupId !== message.manualGroupId);
     } else if (message.action === "removeConference") {
       if (!validId(message.conferenceId)) throw new Error("invalid_conference");
-      updated = deadlines.filter((item) => item.conferenceId !== message.conferenceId);
+      updated = deadlines.filter((item) => isManual(item) || item.conferenceId !== message.conferenceId);
     } else if (message.action === "remove") {
       const index = deadlines.findIndex((item) => identity(item) === identity(message.item));
       updated = deadlines.filter((_, position) => position !== index);
     } else if (message.action === "enrich") {
-      const patches = new Map(message.items.map((item) => [identity(item), item]));
+      const patches = new Map(message.items.filter((item) => !isManual(item)).map((item) => [identity(item), item]));
       updated = deadlines.map((item) => {
+        if (isManual(item)) return item;
         const patch = patches.get(identity(item));
         if (!patch) return item;
         return { ...patch, ...item, sub: item.sub || patch.sub, place: item.place || patch.place, rank: { ...patch.rank, ...item.rank } };
@@ -264,7 +388,7 @@
       state.pending ||= {};
       for (const id of after) if (!before.has(id)) state.pending[id] = true;
       for (const id of before) if (!after.has(id)) state.pending[id] = false;
-      state.status = "pending";
+      if (message.action !== "enrich") state.status = "pending";
     }
     state.revision = (state.revision || 0) + 1;
     await chrome.storage.local.set({ deadlines: updated, [KEY]: state });
@@ -275,12 +399,16 @@
     else await chrome.tabs.create({ url: "https://ccfddl.com/" });
   }
   async function handle(message) {
-    if (message.action === "refreshDeadlines") return refreshDeadlines();
+    if (message.action === "refreshDeadlines") {
+      if (message.full) return refreshHome();
+      const { catalog, startedAt, ...report } = await refreshDeadlines(message.automatic);
+      return report;
+    }
     if (message.action === "connect") {
       await serialize(async () => {
         const { state } = await read();
         await chrome.storage.local.set({ [KEY]: { ...state, enabled: true, status: "pending", revision: (state.revision || 0) + 1 } });
-        await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
+        await scheduleStarSync();
       });
       const tabs = await chrome.tabs.query({ url: "https://ccfddl.com/*" });
       // A signed-in tab can connect immediately without navigating away from
@@ -302,10 +430,10 @@
         await chrome.storage.local.set({ [KEY]: { enabled: false, excluded: state.excluded || [], revision: (state.revision || 0) + 1 } });
         await chrome.alarms.clear(ALARM);
       });
-    } else if (message.action === "sync") await requestSync();
+    } else if (message.action === "sync") await requestSync(message.automatic);
     else {
       const deadlines = await serialize(() => mutate(message));
-      requestSync().catch(console.error);
+      if (message.action !== "enrich") requestSync().catch(console.error);
       return { deadlines };
     }
     return {};
@@ -322,14 +450,17 @@
     return true;
   });
   chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === ALARM) requestSync().catch(console.error);
+    if (alarm.name === ALARM) requestSync(true).catch(console.error);
     if (alarm.name === DEADLINE_ALARM) refreshDeadlines().catch(console.error);
   });
   async function recover() {
     const { state } = await read();
-    if (state.enabled && !await chrome.alarms.get(ALARM)) await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
+    const alarm = await chrome.alarms.get(ALARM);
+    // Replace the one-minute alarm retained by existing installations.
+    if (state.enabled && alarm?.periodInMinutes !== STAR_INTERVAL_MINUTES) await scheduleStarSync();
+    if (!state.enabled && alarm) await chrome.alarms.clear(ALARM);
     if (!await chrome.alarms.get(DEADLINE_ALARM)) await chrome.alarms.create(DEADLINE_ALARM, { periodInMinutes: 360 });
   }
-  recover().catch(console.error);
+  serialize(recover).catch(console.error);
   globalThis.CcfddlStarSync = { handle, requestSync };
 })();

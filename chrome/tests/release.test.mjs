@@ -20,11 +20,23 @@ assert.equal(manifest.options_page, "popup.html");
 const runtimeFiles = new Set([
   manifest.background.service_worker,
   ...Object.values(manifest.icons),
+  ...Object.values(manifest.action.default_icon),
   ...manifest.content_scripts.flatMap((entry) => entry.js || []),
   ...[...popup.matchAll(/\b(?:src|href)="([^"]+)"/g)]
     .map(([, path]) => path).filter((path) => !/^(?:[a-z]+:|#)/i.test(path)),
 ]);
 for (const path of runtimeFiles) await stat(new URL(`chrome/${path}`, root));
+// PNG signature and the first chunk's length and type precede the IHDR dimensions.
+const pngHeader = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+for (const [field, icons] of [["icons", manifest.icons], ["action.default_icon", manifest.action.default_icon]]) {
+  for (const size of [16, 32, 48, 128]) {
+    const path = icons[size];
+    assert.match(path, /\.png$/i, `${field}[${size}]: expected a PNG path`);
+    const png = await readFile(new URL(`chrome/${path}`, root));
+    assert.ok(png.subarray(0, 16).equals(pngHeader), `${path}: expected a PNG header`);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], `${field}[${size}]: ${path}`);
+  }
+}
 const worker = await read(`chrome/${manifest.background.service_worker}`);
 for (const [, path] of worker.matchAll(/import\s+"\.\/([^"]+)"/g)) {
   await stat(new URL(`chrome/${path}`, root));

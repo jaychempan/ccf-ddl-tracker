@@ -1,7 +1,9 @@
 const STORAGE_KEY = "deadlines";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const BRAND_COLOR = "#334155";
-const ICON_STROKE = "#1f2937";
+const UPCOMING_BADGE_COLOR = "#3854cc";
+const WEEK_BADGE_COLOR = "#906b00";
+const URGENT_BADGE_COLOR = "#b42318";
+const BADGE_TEXT_COLOR = "#ffffff";
 const BADGE_ALARM = "badge-refresh";
 const STORAGE_READ_TIMEOUT_MS = 3000;
 const BADGE_RETRY_MS = 5 * 60 * 1000;
@@ -9,48 +11,6 @@ const BADGE_RETRY_MS = 5 * 60 * 1000;
 let updateVersion = 0;
 let badgeUpdateQueue = Promise.resolve();
 let pendingStorageRead = null;
-
-function createIconImageData(size) {
-  const canvas = new OffscreenCanvas(size, size);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  const strokeWidth = Math.max(1, size * 0.08);
-  const radius = size / 2 - strokeWidth;
-
-  ctx.strokeStyle = ICON_STROKE;
-  ctx.lineWidth = strokeWidth;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, radius, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(size / 2, size / 2);
-  ctx.lineTo(size / 2, size * 0.3);
-  ctx.moveTo(size / 2, size / 2);
-  ctx.lineTo(size * 0.68, size / 2);
-  ctx.stroke();
-
-  return ctx.getImageData(0, 0, size, size);
-}
-
-function ensureActionIcon() {
-  const sizes = [16, 32, 48, 128];
-  const imageData = {};
-  sizes.forEach((size) => {
-    const data = createIconImageData(size);
-    if (data) {
-      imageData[size] = data;
-    }
-  });
-
-  if (Object.keys(imageData).length > 0) {
-    chrome.action.setIcon({ imageData });
-  }
-}
 
 function toTimestamp(value) {
   if (value === "TBD") return null;
@@ -70,15 +30,18 @@ function getBadgeState(deadlines, now = Date.now()) {
       }
     }
   }
-  if (soonest === null) return { text: "", nextRefreshAt: null };
+  if (soonest === null) return { text: "", color: UPCOMING_BADGE_COLOR, nextRefreshAt: null };
 
   const daysLeft = Math.floor((soonest - now) / MS_PER_DAY);
+  // Whole days cross the same 24-hour and 7-day boundaries as the popup.
+  const color = daysLeft === 0 ? URGENT_BADGE_COLOR
+    : daysLeft < 7 ? WEEK_BADGE_COLOR : UPCOMING_BADGE_COLOR;
   // With floor(days) and an inclusive deadline, the displayed value changes
   // one millisecond after the exact day boundary or deadline expiration.
   const nextRefreshAt = daysLeft > 0
     ? soonest - daysLeft * MS_PER_DAY + 1
     : soonest + 1;
-  return { text: String(daysLeft), nextRefreshAt };
+  return { text: String(daysLeft), color, nextRefreshAt };
 }
 
 function reportBadgeError(error) {
@@ -139,10 +102,13 @@ function queueBadgeUpdate(deadlines, version) {
   // alarm/toolbar write must finish before the latest state is committed.
   badgeUpdateQueue = badgeUpdateQueue.then(async () => {
     if (version !== updateVersion) return;
-    const { text, nextRefreshAt } = getBadgeState(deadlines);
+    const { text, color, nextRefreshAt } = getBadgeState(deadlines);
+    // Keep the digits white even on the light yellow background.
+    await chrome.action.setBadgeTextColor?.({ color: BADGE_TEXT_COLOR });
+    if (version !== updateVersion) return;
     await chrome.action.setBadgeText({ text });
     if (version !== updateVersion) return;
-    await chrome.action.setBadgeBackgroundColor({ color: BRAND_COLOR });
+    await chrome.action.setBadgeBackgroundColor({ color });
     if (version !== updateVersion) return;
     // Clearing the old name also migrates the former one-minute recurring alarm.
     await chrome.alarms.clear(BADGE_ALARM);
@@ -176,14 +142,8 @@ function recoverBadgeAlarm() {
   }).catch((error) => queueBadgeRetry(error, version));
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  ensureActionIcon();
-  return updateBadge();
-});
-chrome.runtime.onStartup.addListener(() => {
-  ensureActionIcon();
-  return updateBadge();
-});
+chrome.runtime.onInstalled.addListener(() => updateBadge());
+chrome.runtime.onStartup.addListener(() => updateBadge());
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === BADGE_ALARM) return updateBadge();
@@ -198,5 +158,4 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 // Alarms can disappear across sessions/reloads. Check the cheap alarm record
 // on worker startup; read deadlines only if a schedule is missing or legacy.
-ensureActionIcon();
 recoverBadgeAlarm();

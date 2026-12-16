@@ -14,17 +14,18 @@ function normalizeDateInput(value, order) {
 }
 
 function createDatePicker() {
-  const field = document.getElementById("date-field");
-  const input = document.getElementById("date");
-  const toggle = document.getElementById("date-toggle");
+  const primaryField = document.getElementById("date-field");
+  const primaryInput = document.getElementById("date");
   const panel = document.getElementById("date-picker");
   const heading = document.getElementById("date-month");
   const weekdays = document.getElementById("date-weekdays");
   const days = document.getElementById("date-days");
+  const fields = new Map();
+  let active = null;
   let order = "ymd";
   let cursor;
 
-  const value = () => normalizeDateInput(input.value, order);
+  const value = (input = primaryInput) => normalizeDateInput(input.value, order);
   const isoDay = (date) => date.toISOString().slice(0, 10);
   // Date.UTC interprets years 0–99 as 1900–1999. The form accepts four digits.
   const inRange = (date) => date.getUTCFullYear() >= 100 && date.getUTCFullYear() <= 9999;
@@ -33,43 +34,55 @@ function createDatePicker() {
     return `${year}-${month}-${day}`;
   }
 
-  function validate() {
-    input.setCustomValidity(value() ? "" : t("date_error")(input.placeholder));
+  function validate(input) {
+    input.setCustomValidity(value(input) ? "" : t("date_error")(input.placeholder));
   }
 
-  function setValue(date) {
+  function setValue(date, input = primaryInput) {
     const iso = normalizeDateInput(date, order);
     const [year, month, day] = iso.split("-");
     input.value = iso && (order === "mdy" ? [month, day, year] : [year, month, day]).join("/");
-    validate();
+    validate(input);
+  }
+
+  function syncField({ input, toggle }, previousOrder) {
+    // Read with the previous order before reformatting a date already entered.
+    const selected = normalizeDateInput(input.value, previousOrder);
+    input.setAttribute("lang", getLocale());
+    input.placeholder = t(order === "mdy" ? "date_hint_mdy" : "date_hint_ymd");
+    toggle.setAttribute("aria-label", t("choose_date"));
+    toggle.setAttribute("title", t("choose_date"));
+    if (selected) setValue(selected, input);
+    else validate(input);
   }
 
   function sync() {
-    // Read with the previous order before reformatting a date already entered.
-    const selected = value();
+    const previousOrder = order;
     order = currentDateOrder;
-    input.setAttribute("lang", getLocale());
-    input.placeholder = t(order === "mdy" ? "date_hint_mdy" : "date_hint_ymd");
-    if (selected) setValue(selected);
-    else validate();
-    if (!panel.hidden) renderMonth();
+    for (const entry of fields.values()) syncField(entry, previousOrder);
+    if (active) renderMonth(days.contains(document.activeElement));
   }
 
   function close() {
+    if (!active) return;
     panel.hidden = true;
-    input.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-expanded", "false");
+    active.input.setAttribute("aria-expanded", "false");
+    active.toggle.setAttribute("aria-expanded", "false");
+    // The first field owns the shared calendar whenever a row is removed.
+    if (active.field !== primaryField) primaryField.appendChild(panel);
+    active = null;
   }
 
   function choose(iso) {
-    setValue(iso);
+    const { input } = active;
+    setValue(iso, input);
     close();
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.focus();
   }
 
   function renderMonth(focusDay = false) {
-    const selected = value();
+    const selected = value(active.input);
     const current = today();
     const month = cursor.getUTCMonth();
     const label = getDateTimeFormatter(getLocale(), {
@@ -111,12 +124,19 @@ function createDatePicker() {
     }
   }
 
-  function open(focusDay) {
-    cursor = new Date(value() || today());
+  function open(entry, focusDay) {
+    if (entry !== active) {
+      close();
+      active = entry;
+      if (entry.field !== primaryField) entry.field.appendChild(panel);
+    }
+    cursor = new Date(value(entry.input) || today());
     panel.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-    toggle.setAttribute("aria-expanded", "true");
+    entry.input.setAttribute("aria-expanded", "true");
+    entry.toggle.setAttribute("aria-expanded", "true");
     renderMonth(focusDay);
+    // The compact form scrolls independently of the popup header and footer.
+    panel.scrollIntoView({ block: "nearest" });
   }
 
   function moveMonth(step, focusDay = false) {
@@ -128,22 +148,47 @@ function createDatePicker() {
     renderMonth(focusDay);
   }
 
-  input.addEventListener("invalid", validate);
-  input.addEventListener("input", () => {
-    validate();
-    close();
-  });
-  input.addEventListener("change", () => {
-    const selected = value();
-    if (selected) setValue(selected);
-  });
-  input.addEventListener("click", () => open(false));
-  input.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowDown") return;
-    event.preventDefault();
-    open(true);
-  });
-  toggle.addEventListener("click", () => panel.hidden ? open(true) : close());
+  function register(field, input, toggle) {
+    if (fields.has(input)) return fields.get(input).dispose;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const entry = { field, input, toggle, dispose };
+    fields.set(input, entry);
+    // The initial field is wired before the popup's locale is initialized.
+    if (input !== primaryInput) syncField(entry, order);
+    input.addEventListener("invalid", () => validate(input), options);
+    input.addEventListener("input", () => {
+      validate(input);
+      if (active === entry) close();
+    }, options);
+    input.addEventListener("change", () => {
+      const selected = value(input);
+      if (selected) setValue(selected, input);
+      else validate(input);
+    }, options);
+    input.addEventListener("click", () => open(entry, false), options);
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      open(entry, true);
+    }, options);
+    toggle.addEventListener("click", () => active === entry ? close() : open(entry, true), options);
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || active !== entry) return;
+      event.preventDefault();
+      close();
+      input.focus();
+    }, options);
+    function dispose() {
+      if (fields.get(input) !== entry) return;
+      if (active === entry) close();
+      controller.abort();
+      fields.delete(input);
+    }
+    return dispose;
+  }
+
+  register(primaryField, primaryInput, document.getElementById("date-toggle"));
   document.getElementById("date-prev").addEventListener("click", () => moveMonth(-1));
   document.getElementById("date-next").addEventListener("click", () => moveMonth(1));
   document.getElementById("date-clear").addEventListener("click", () => choose(""));
@@ -166,18 +211,11 @@ function createDatePicker() {
       renderMonth(true);
     }
   });
-  field.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !panel.hidden) {
-      event.preventDefault();
-      close();
-      input.focus();
-    }
-  });
   const closeOutside = (event) => {
-    if (!panel.hidden && !field.contains(event.target)) close();
+    if (active && !active.field.contains(event.target)) close();
   };
   document.addEventListener("pointerdown", closeOutside);
   document.addEventListener("focusin", closeOutside);
   window.addEventListener("blur", close);
-  return { sync, close, value, setValue };
+  return { register, sync, close, value, setValue };
 }

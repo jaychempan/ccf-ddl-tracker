@@ -7,6 +7,10 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../background.js", import.meta.url), "utf8");
 const DAY = 24 * 60 * 60 * 1000;
+const BLUE = "#3854cc";
+const YELLOW = "#906b00";
+const RED = "#b42318";
+const WHITE = "#ffffff";
 const RETRY = 5 * 60 * 1000;
 const NOW = Date.parse("2030-01-01T00:00:00.000Z");
 const deadline = (timestamp) => ({ title: "Example", datetime: new Date(timestamp).toISOString() });
@@ -46,8 +50,6 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
   class ClockDate extends Date { static now() { return state.now; } }
   const context = vm.createContext({
     Date: ClockDate,
-    // Icon rendering is separate from the badge scheduling exercised here.
-    OffscreenCanvas: class { getContext() { return null; } },
     setTimeout: (callback, delay) => {
       const id = nextTimer++;
       state.timers.set(id, { callback, delay });
@@ -62,7 +64,8 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
       },
       action: {
         setBadgeText: (value) => operation("badge", value, () => { state.badgeText = value.text; }),
-        setBadgeBackgroundColor: (value) => operation("color", value, () => {}),
+        setBadgeBackgroundColor: (value) => operation("color", value, () => { state.badgeColor = value.color; }),
+        setBadgeTextColor: (value) => operation("textColor", value, () => { state.badgeTextColor = value.color; }),
       },
       alarms: {
         onAlarm: event("alarm"),
@@ -124,10 +127,10 @@ async function check(name, callback) { await callback(); results.push(name); }
 await check("floor-day boundaries change one millisecond after the exact boundary", async () => {
   const h = createHarness();
   const exact = [deadline(NOW + DAY)];
-  assert.deepEqual(h.plan(exact), { text: "1", nextRefreshAt: NOW + 1 });
-  assert.deepEqual(h.plan(exact, NOW + 1), { text: "0", nextRefreshAt: NOW + DAY + 1 });
+  assert.deepEqual(h.plan(exact), { text: "1", color: YELLOW, nextRefreshAt: NOW + 1 });
+  assert.deepEqual(h.plan(exact, NOW + 1), { text: "0", color: RED, nextRefreshAt: NOW + DAY + 1 });
   const fractional = [deadline(NOW + 2.5 * DAY)];
-  assert.deepEqual(h.plan(fractional), { text: "2", nextRefreshAt: NOW + 0.5 * DAY + 1 });
+  assert.deepEqual(h.plan(fractional), { text: "2", color: YELLOW, nextRefreshAt: NOW + 0.5 * DAY + 1 });
   assert.equal(h.plan(fractional, NOW + 0.5 * DAY).text, "2");
   assert.equal(h.plan(fractional, NOW + 0.5 * DAY + 1).text, "1");
 });
@@ -135,16 +138,62 @@ await check("floor-day boundaries change one millisecond after the exact boundar
 await check("deadline equality displays zero until expiration and then selects the next deadline", async () => {
   const h = createHarness();
   const entries = [deadline(NOW), deadline(NOW + 2 * DAY)];
-  assert.deepEqual(h.plan(entries), { text: "0", nextRefreshAt: NOW + 1 });
-  assert.deepEqual(h.plan(entries, NOW + 1), { text: "1", nextRefreshAt: NOW + DAY + 1 });
-  assert.deepEqual(h.plan([deadline(NOW - 1)]), { text: "", nextRefreshAt: null });
+  assert.deepEqual(h.plan(entries), { text: "0", color: RED, nextRefreshAt: NOW + 1 });
+  assert.deepEqual(h.plan(entries, NOW + 1), { text: "1", color: YELLOW, nextRefreshAt: NOW + DAY + 1 });
+  assert.deepEqual(h.plan([deadline(NOW - 1)]), { text: "", color: BLUE, nextRefreshAt: null });
+});
+
+await check("seven full days stay blue until the next alarm, then turn yellow", async () => {
+  const h = createHarness();
+  const later = deadline(NOW + 10 * DAY);
+  await h.change([later, deadline(NOW + 7 * DAY), deadline(NOW - 1), { datetime: "TBD" }]);
+  assert.equal(h.state.badgeText, "7");
+  assert.equal(h.state.badgeColor, BLUE);
+  assert.equal(h.state.alarm.when, NOW + 1);
+
+  h.state.now = h.state.alarm.when;
+  await h.fire("alarm", h.state.alarm);
+  assert.equal(h.state.badgeText, "6");
+  assert.equal(h.state.badgeColor, YELLOW);
+  assert.equal(h.state.badgeTextColor, WHITE);
+  assert.equal(h.state.alarm.when, NOW + DAY + 1);
+
+  await h.change([later]);
+  assert.equal(h.state.badgeText, "9");
+  assert.equal(h.state.badgeColor, BLUE);
+});
+
+await check("a red under-24h badge takes priority and returns to yellow on expiry", async () => {
+  const h = createHarness();
+  await h.change([deadline(NOW + DAY), deadline(NOW + 2.5 * DAY)]);
+  assert.equal(h.state.badgeText, "1");
+  assert.equal(h.state.badgeColor, YELLOW);
+  assert.equal(h.state.badgeTextColor, WHITE);
+
+  h.state.now = h.state.alarm.when;
+  await h.fire("alarm", h.state.alarm);
+  assert.equal(h.state.badgeText, "0");
+  assert.equal(h.state.badgeColor, RED);
+
+  h.state.now = h.state.alarm.when;
+  await h.fire("alarm", h.state.alarm);
+  assert.equal(h.state.badgeText, "1");
+  assert.equal(h.state.badgeColor, YELLOW);
+  assert.equal(h.state.badgeTextColor, WHITE);
+
+  await h.change([deadline(h.state.now)]);
+  assert.equal(h.state.badgeColor, RED);
+  await h.change([{ datetime: "TBD" }]);
+  assert.equal(h.state.badgeText, "");
+  assert.equal(h.state.badgeColor, BLUE);
+  assert.equal(h.state.alarm, null);
 });
 
 await check("TBD stages do not set the badge or schedule a badge alarm", async () => {
   const h = createHarness();
   const pending = { conferenceId: "iccv27", datetime: "TBD" };
   const dated = deadline(NOW + 2.5 * DAY);
-  assert.deepEqual(h.plan([pending]), { text: "", nextRefreshAt: null });
+  assert.deepEqual(h.plan([pending]), { text: "", color: BLUE, nextRefreshAt: null });
   assert.deepEqual(h.plan([pending, dated]), h.plan([dated]));
 });
 
@@ -153,9 +202,9 @@ await check("malformed records are ignored while valid unsorted future deadlines
   const entries = [null, [], "bad", 5, {}, { datetime: null }, { datetime: true },
     { datetime: Infinity }, { datetime: "invalid" }, deadline(NOW - DAY),
     deadline(NOW + 8 * DAY), deadline(NOW + 1.5 * DAY)];
-  assert.deepEqual(h.plan(entries), { text: "1", nextRefreshAt: NOW + 0.5 * DAY + 1 });
+  assert.deepEqual(h.plan(entries), { text: "1", color: YELLOW, nextRefreshAt: NOW + 0.5 * DAY + 1 });
   for (const invalid of [undefined, null, "bad", {}, 8]) {
-    assert.deepEqual(h.plan(invalid), { text: "", nextRefreshAt: null });
+    assert.deepEqual(h.plan(invalid), { text: "", color: BLUE, nextRefreshAt: null });
   }
   assert.equal(h.plan([{ datetime: NOW + DAY }]).text, "1");
 });
@@ -168,7 +217,7 @@ await check("install migrates the recurring alarm and initializes once with stor
   assert.equal(h.state.badgeText, "2");
   assert.equal(h.operations("clear").length, 1);
   assert.deepEqual(h.state.alarm, { name: "badge-refresh", when: NOW + 0.5 * DAY + 1 });
-  assert.equal(h.operations("color")[0].value.color, "#334155");
+  assert.equal(h.operations("color")[0].value.color, YELLOW);
 });
 
 await check("browser startup clears the previous alarm and badge when no deadlines remain", async () => {
@@ -405,7 +454,7 @@ await check("an older storage timeout cannot replace a newer healthy schedule", 
 });
 
 await check("current badge and alarm API failures leave a retry wake-up", async () => {
-  for (const api of ["badge", "color", "clear", "create"]) {
+  for (const api of ["badge", "color", "textColor", "clear", "create"]) {
     const h = createHarness();
     await h.settle();
     h.state.failNext = api;
@@ -416,6 +465,7 @@ await check("current badge and alarm API failures leave a retry wake-up", async 
     h.state.alarm = null;
     await h.fire("alarm", { name: "badge-refresh" });
     assert.equal(h.state.badgeText, "2");
+    assert.equal(h.state.badgeTextColor, WHITE);
     assert.deepEqual(h.state.alarm, { name: "badge-refresh", when: NOW + 0.5 * DAY + 1 });
   }
 });

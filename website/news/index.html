@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>会议新闻维护 · CCF DDL Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
+  <link rel="stylesheet" href="news.css">
+  <script defer src="news.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="../favicon.svg?v=3" alt="" width="36" height="36">CCF DDL Tracker</div>
+      <div class="actions">
+        <button id="reload">重新载入线上文件</button>
+        <button id="choose">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v1M5 20h14l3-9H6l-3 7a2 2 0 0 0 2 2Z"/></svg>
+          载入本地文件
+        </button>
+        <input type="file" id="local" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="bar page-heading">
+      <h1>会议新闻</h1>
+      <p id="source" role="status">正在载入线上文件…</p>
+    </div>
+    <noscript>请开启 JavaScript 后使用新闻编辑器。</noscript>
+    <p role="alert" id="warning" hidden></p>
+    <div class="desk">
+      <form id="editor" novalidate>
+        <div class="bar">
+          <h2 id="mode">新增新闻</h2>
+          <button id="cancel" type="button" class="link" hidden>取消编辑</button>
+        </div>
+        <fieldset id="inputs" disabled>
+          <label for="zh">中文标题 <span id="zh-count">0 / 80</span></label>
+          <textarea id="zh" required rows="2" placeholder="输入一条简短的会议动态"></textarea>
+          <label for="en">英文标题 <span id="en-count">0 / 160</span></label>
+          <textarea id="en" rows="2" lang="en" placeholder="选填，留空时显示中文"></textarea>
+          <label for="url">原文链接 <span>选填</span></label>
+          <input id="url" type="url" placeholder="https://" spellcheck="false">
+          <div class="dates">
+            <div><label for="starts">开始日期</label><input type="date" id="starts"></div>
+            <div><label for="expires">结束日期</label><input type="date" id="expires"></div>
+          </div>
+          <p class="note">按北京时间，含首尾两天。留空表示不限。</p>
+          <p id="invalid" role="alert" hidden></p>
+          <button id="save" class="primary" type="submit">添加到列表顶部</button>
+        </fieldset>
+      </form>
+      <section class="queue" aria-labelledby="list-heading">
+        <div class="bar">
+          <h2 id="list-heading">新闻列表 <span id="count"></span></h2>
+          <div class="languages" role="group" aria-label="预览语言">
+            <button data-lang="zh" aria-pressed="true">中文</button>
+            <button data-lang="en" aria-pressed="false">EN</button>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="bar">
+            <strong>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l10-5v16L8 15H3ZM8 9v6m-3 0 2 6h3l-2-6M21 10v4"/></svg>
+              <span id="preview-mode">今日预览</span>
+            </strong>
+            <div id="steps" hidden>
+              <button id="previous" aria-label="上一条"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <span id="position"></span>
+              <button id="next" aria-label="下一条"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+          <p id="headline"></p>
+        </div>
+        <p class="note">按列表顺序轮播，自动跳过未开始和已结束的新闻。</p>
+        <ol id="list" aria-label="新闻顺序"></ol>
+        <p id="empty"></p>
+      </section>
+    </div>
+    <section class="publish">
+      <h2>发布新闻</h2>
+      <p>复制完整 JSON，替换 GitHub 上的 <code>chrome/news.json</code> 并提交到 <code>main</code> 后生效。此页无需访问令牌。</p>
+      <div class="actions">
+        <button id="copy" class="primary" disabled>复制完整 JSON</button>
+        <a id="github" class="button" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+          在 GitHub 编辑
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5 9 15m1-10H5v14h14v-5"/></svg>
+        </a>
+        <button id="download" class="link" disabled>下载 news.json</button>
+      </div>
+      <p id="feedback" role="status"></p>
+      <textarea id="manual-copy" rows="6" aria-label="完整 JSON" readonly hidden></textarea>
+    </section>
+  </main>
+</body>
+</html>

@@ -15,7 +15,7 @@
       disabled: "登录后合并会议收藏，手动 DDL 留在本地。", pending: "等待同步…",
       synced: "收藏已同步", open_website: "打开 CCFDDL 即可继续同步", sign_in: "请在 CCFDDL 使用 GitHub 登录",
       account_changed: "网站账号已变更，请关闭后重新开启此选项。", retry: "暂未同步，操作已保留。点击刷新重试。",
-      invalid_catalog: "会议数据暂不可用，请稍后刷新", unavailable: "项收藏暂未匹配到会议", busy: "正在同步…", refresh: "刷新截止日期与网站收藏",
+      invalid_catalog: "会议数据暂不可用，请稍后刷新", unavailable: "项收藏暂未匹配到会议", busy: "正在同步…", refresh: "刷新截止日期、会议资料、收藏数和新闻，并同步网站收藏",
     },
     en: {
       login: "Sign in with GitHub and merge CCFDDL stars", click_sync: "Click to refresh stars", continue_login: "Click to continue sign-in", manage_account: "Click to switch accounts in Settings",
@@ -23,7 +23,7 @@
       disabled: "Sign in to merge conference stars. Manual DDLs stay local.", pending: "Sync pending…",
       synced: "Stars synced", open_website: "Open CCFDDL to resume sync", sign_in: "Sign in with GitHub on CCFDDL",
       account_changed: "Website account changed. Turn this option off and on to reconnect.", retry: "Changes saved for retry. Click refresh to try again.",
-      invalid_catalog: "Conference data is unavailable; refresh later", unavailable: "star(s) could not be matched", busy: "Syncing…", refresh: "Refresh deadlines and website stars",
+      invalid_catalog: "Conference data is unavailable; refresh later", unavailable: "star(s) could not be matched", busy: "Syncing…", refresh: "Refresh deadlines, conference details, star counts and news, and sync website stars",
     },
   };
   function renderSync() {
@@ -31,7 +31,7 @@
     const status = busy ? text.busy : !state.enabled && state.status === "retry" ? text.connect_failed : text[state.enabled ? state.status || "pending" : "disabled"] || text.retry;
     toggle.disabled = !ready;
     toggle.checked = desiredEnabled ?? state.enabled;
-    account.disabled = !ready || busy;
+    account.disabled = !ready || busy || homeRefreshing;
     account.dataset.state = !state.enabled ? "disconnected" : ["synced", "pending"].includes(state.status) ? "connected" : "attention";
     const actionHint = state.status === "account_changed" ? text.manage_account
       : ["sign_in", "open_website"].includes(state.status) ? text.continue_login : text.click_sync;
@@ -42,27 +42,26 @@
     el("sync-status").textContent = [state.enabled && state.account ? `@${state.account}` : "", status,
       state.enabled && state.status === "synced" && !busy ? text.hint : "",
       state.enabled && state.unavailable ? `${state.unavailable} ${text.unavailable}` : ""].filter(Boolean).join(" · ");
-    refresh.classList.toggle("is-syncing", busy);
-    refresh.setAttribute("aria-busy", String(busy));
     const refreshLabel = state.enabled ? text.refresh : t("refresh_official");
     refresh.setAttribute("title", refreshLabel);
     refresh.setAttribute("aria-label", refreshLabel);
   }
-  async function run(action) {
+  async function run(action, automatic = false) {
     if (action === "sync" && busy) return;
     const version = ++operation;
     if (action === "connect" || action === "disconnect") desiredEnabled = action === "connect";
-    busy = action !== "disconnect";
+    busy = !automatic && action !== "disconnect";
+    syncRefreshButtons();
     renderSync();
     try {
-      const result = await chrome.runtime.sendMessage({ type: "ccfddl-sync", action });
+      const result = await chrome.runtime.sendMessage({ type: "ccfddl-sync", action, automatic });
       if (!result?.ok) throw new Error("sync_failed");
       const resultState = await chrome.storage.local.get({ starSync: { enabled: false } });
       if (version === operation) state = resultState.starSync;
     } catch {
       if (version === operation) state.status = "retry";
     } finally {
-      if (version === operation) { busy = false; desiredEnabled = null; renderSync(); }
+      if (version === operation) { busy = false; desiredEnabled = null; syncRefreshButtons(); renderSync(); }
     }
   }
   account.addEventListener("click", () => {
@@ -71,18 +70,17 @@
     else run("sync");
   });
   toggle.addEventListener("change", () => run(toggle.checked ? "connect" : "disconnect"));
-  // One existing refresh button serves local deadlines and optional star sync.
-  refresh.addEventListener("click", () => { if (state.enabled) run("sync"); });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.starSync) { state = changes.starSync.newValue || { enabled: false }; renderSync(); }
     if (changes.deadlines && isPopupReady) loadDeadlines();
   });
   globalThis.renderStarSync = renderSync;
+  globalThis.isAccountBusy = () => busy;
   chrome.storage.local.get({ starSync: { enabled: false } }).then((result) => {
     state = result.starSync;
     ready = true;
     renderSync();
-    if (state.enabled) run("sync");
+    if (state.enabled) run("sync", true);
   }).catch(() => { ready = true; state.status = "retry"; renderSync(); });
 })();

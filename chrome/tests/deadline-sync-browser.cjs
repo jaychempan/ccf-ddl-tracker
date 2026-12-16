@@ -4,6 +4,13 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 
+async function reopenAt(page, worker, now) {
+  await page.clock.setFixedTime(now);
+  await worker.evaluate(time => { Date.now = () => time; }, now);
+  await page.reload();
+  await page.waitForFunction(() => isPopupReady && deadlineSyncPromise === null);
+}
+
 async function testTbdTracking(page, worker) {
   // Freeze the example before the official dates so ICCV 2027 stays searchable.
   const now = Date.parse('2026-12-13T00:00:00Z');
@@ -144,13 +151,143 @@ async function testLocalizedDatePicker(page) {
   assert.equal(saved.datetime, '2026-12-20T20:30:00.000Z'); // 04:30 in Asia/Shanghai
 }
 
+async function testCountdownReminder(page) {
+  // The popup and worker share the fixed clock from testTbdTracking.
+  const save = (hours) => page.evaluate((hours) => {
+    const manual = (title, offset) => ({
+      title, source: 'manual', datetime: new Date(Date.now() + offset * 3600000).toISOString(),
+    });
+    return chrome.storage.local.set({ deadlines: [
+      manual('Draft', hours), manual('Final', 48), manual('Past', -1),
+    ] });
+  }, hours);
+  const waitForBadge = (text, color) => page.waitForFunction(async ({ text, color }) =>
+    await chrome.action.getBadgeText({}) === text &&
+    (await chrome.action.getBadgeTextColor({})).join() === '255,255,255,255' &&
+    (await chrome.action.getBadgeBackgroundColor({})).join() === color.join(), { text, color });
+
+  await save(3);
+  const cards = page.locator('#deadline-list .item');
+  const urgent = cards.locator('.conference-countdown.is-urgent');
+  await urgent.waitFor();
+  assert.equal(await cards.filter({ hasText: 'Draft' }).locator('.is-urgent').count(), 1);
+  const normal = cards.locator('.conference-countdown:not(.is-urgent)');
+  const color = (el) => getComputedStyle(el).color;
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    assert.notEqual(await urgent.evaluate(color), await normal.evaluate(color));
+    const styles = await cards.locator('.item-icon, .conference-countdown.is-urgent').evaluateAll(nodes => nodes.map(node => {
+      const { backgroundColor, backgroundImage, boxShadow, borderRadius } = getComputedStyle(node);
+      return [backgroundColor, backgroundImage, boxShadow, borderRadius];
+    }));
+    assert.equal(styles.length, 4); // Three manual icons and the urgent countdown.
+    for (const style of styles) assert.deepEqual(style, ['rgba(0, 0, 0, 0)', 'none', 'none', '0px']);
+  }
+  assert.equal(await cards.locator('.countdown-finished').count(), 1);
+  await waitForBadge('0', [180, 35, 24, 255]);
+
+  await save(30);
+  await urgent.waitFor({ state: 'detached' });
+  assert.equal(await normal.count(), 2);
+  await page.emulateMedia({ colorScheme: 'light' });
+  const weekColor = await normal.first().evaluate(color);
+  assert.equal(weekColor, 'rgb(144, 107, 0)');
+  await waitForBadge('1', [144, 107, 0, 255]);
+
+  await page.evaluate(() => chrome.storage.local.set({ deadlines: [
+    { title: 'Next week', source: 'manual', datetime: new Date(Date.now() + 7 * 86400000).toISOString() },
+  ] }));
+  await waitForBadge('7', [56, 84, 204, 255]);
+}
+
+async function testStarSchedule(page, worker, catalog) {
+  // Use the real content script in a fixture tab with no network or account.
+  const site = await page.context().newPage();
+  let pulls = 0;
+  let signedRequests = 0;
+  let starred = [];
+  let waitForAccount;
+  await site.route('https://ccfddl.com/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<p>Fixture</p>' });
+    if (url.pathname === '/api/bootstrap') {
+      signedRequests++;
+      return Promise.resolve(waitForAccount).then(() => route.fulfill({ json: { user: { login: 'fixture' }, starred } }));
+    }
+    if (url.pathname === '/conference/allconf.yml') {
+      pulls++;
+      return route.fulfill({ body: catalog });
+    }
+    return route.abort();
+  });
+  await site.goto('https://ccfddl.com/', { waitUntil: 'networkidle' });
+  await page.bringToFront();
+  const start = await page.evaluate(() => Date.now());
+  const connected = page.locator('#account-toggle[data-state="connected"]:enabled');
+  await page.locator('#account-toggle').click();
+  await connected.waitFor({ timeout: 5000 });
+  assert.equal(pulls, 1, 'Connecting starts an immediate sync');
+  const alarm = await page.evaluate(() => chrome.alarms.get('ccfddl-star-sync'));
+  assert.equal(alarm.periodInMinutes, 15);
+  const due = start + 15 * 60000;
+  await reopenAt(page, worker, due - 1);
+  await connected.waitFor();
+  assert.equal(pulls, 1, 'Reopening before 15 minutes skips star sync');
+  await reopenAt(page, worker, due);
+  // Automatic sync leaves the account button enabled, even while in flight.
+  await page.waitForFunction(async time =>
+    (await chrome.storage.local.get('starSync')).starSync.lastSyncedAt === time, due, { timeout: 5000 });
+  assert.equal(pulls, 2, 'Reopening after 15 minutes syncs website stars');
+  await connected.click();
+  await connected.waitFor();
+  assert.equal(pulls, 3, 'Manual account refresh bypasses the interval');
+
+  await worker.evaluate(async text => {
+    globalThis.publicDownloads = 0;
+    globalThis.fetch = async () => { globalThis.publicDownloads++; return new Response(text); };
+    await chrome.storage.local.set({ conferenceNewsEnabled: false });
+  }, catalog);
+  let counts = 0;
+  await page.route('https://ccfddl.com/api/bootstrap', route => {
+    counts++;
+    return route.fulfill({ json: { counts: { cvpr99: 47 } } });
+  });
+  await page.route('https://ccfddl.com/conference/allconf.yml', route => route.fulfill({ body: catalog }));
+  const home = page.locator('#refresh-deadlines');
+  const update = page.locator('#refresh-import');
+  const before = signedRequests;
+  let release;
+  waitForAccount = new Promise(resolve => { release = resolve; });
+  starred = ['cvpr99'];
+  await Promise.all([site.waitForRequest('https://ccfddl.com/api/bootstrap', { timeout: 5000 }), home.click()]);
+  assert.ok(await home.isDisabled(), 'Home waits for the private pull');
+  assert.ok(await page.locator('#account-toggle').isDisabled());
+  release();
+  await page.locator('#refresh-deadlines.is-success').waitFor({ timeout: 5000 });
+  await page.locator('#deadline-list [data-conference-id="cvpr99"]').waitFor({ timeout: 5000 });
+  assert.equal(signedRequests, before + 2, 'Home refresh runs one signed sync');
+  assert.equal(pulls, 3, 'No second copy of the catalog from the website tab');
+  assert.equal(await worker.evaluate(() => publicDownloads), 1);
+  assert.equal(counts, 1);
+  await page.locator('#ccfddl-search').click();
+  await update.click();
+  await page.locator('#refresh-import.is-success').waitFor({ timeout: 5000 });
+  assert.equal(counts, 2);
+  assert.equal(signedRequests, before + 2, 'Search refresh does not sync the account');
+  await page.keyboard.press('Escape');
+  await connected.click();
+  await connected.waitFor();
+  assert.equal(pulls, 4, 'The account button still syncs independently');
+  assert.equal(counts, 2, 'Account refresh does not update public ranking');
+}
+
 (async () => {
   const context = await chromium.launchPersistentContext('', {
     executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     locale: 'zh-CN',
-    headless: true,
+    headless: true, offline: true,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--enable-unsafe-extension-debugging'],
+    args: ['--enable-unsafe-extension-debugging', '--host-resolver-rules=MAP * ~NOTFOUND'],
   });
   try {
     const cdp = await context.browser().newBrowserCDPSession();
@@ -160,8 +297,9 @@ async function testLocalizedDatePicker(page) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await worker.evaluate(async () => {
-      const catalog = `- title: CVPR
+    const now = Date.parse('2026-12-11T00:00:00Z');
+    await page.clock.setFixedTime(now);
+    const catalog = `- title: CVPR
   confs:
   - year: 2099
     id: cvpr99
@@ -170,12 +308,15 @@ async function testLocalizedDatePicker(page) {
     - deadline: '2099-11-21 23:59:59'
     timezone: UTC+8
 `;
-      globalThis.fetch = async () => ({ ok: true, text: async () => catalog });
+    await worker.evaluate(async ({ now, catalog }) => {
+      Date.now = () => now;
+      globalThis.catalogRequests = 0;
+      globalThis.fetch = async () => { globalThis.catalogRequests++; return new Response(catalog); };
       await chrome.storage.local.set({ starSync: { enabled: false }, deadlines: [
         { title: 'CVPR 2099', datetime: '2099-10-01T00:00:00Z', url: 'https://example.com/cvpr2099' },
         { title: 'Private deadline', datetime: '2099-12-01T00:00:00Z', source: 'manual' },
       ] });
-    });
+    }, { now, catalog });
     await page.goto(`chrome-extension://${id}/popup.html`);
     const version = require('../manifest.json').version;
     assert.equal(await page.evaluate(() => chrome.runtime.getManifest().version), version);
@@ -189,14 +330,20 @@ async function testLocalizedDatePicker(page) {
     assert.equal(saved[1].datetime, '2099-12-01T00:00:00Z');
     assert.match(await page.locator('#deadline-list').innerText(), /CVPR 2099/);
     const badge = await page.evaluate(() => chrome.action.getBadgeText({}));
-    assert.equal(badge, String(Math.floor((Date.parse(saved[0].datetime) - Date.now()) / 86400000)));
+    assert.equal(badge, String(Math.floor((Date.parse(saved[0].datetime) - now) / 86400000)));
+    const requests = () => worker.evaluate(() => globalThis.catalogRequests);
+    assert.equal(await requests(), 1);
+    await reopenAt(page, worker, now + 3600000 - 1);
+    assert.equal(await requests(), 1, 'Reopening before an hour reuses the official check');
+    await reopenAt(page, worker, now + 3600000);
+    assert.equal(await requests(), 2, 'A skipped open does not extend the hourly interval');
     await worker.evaluate(() => {
       globalThis.offlineAttempts = 0;
       globalThis.fetch = async () => { globalThis.offlineAttempts++; throw new Error('offline test'); };
     });
     await page.locator('#refresh-deadlines').click();
     await page.waitForFunction(() => deadlineSyncPromise === null);
-    assert.equal(await worker.evaluate(() => globalThis.offlineAttempts), 1);
+    assert.equal(await worker.evaluate(() => globalThis.offlineAttempts), 1, 'Manual refresh bypasses the hourly interval');
     assert.equal(await page.locator('#deadline-sync-status').count(), 0);
     assert.deepEqual(await page.evaluate(async () => (await chrome.storage.local.get('deadlines')).deadlines), saved);
     const alarm = await page.evaluate(() => chrome.alarms.get('ccfddl-deadline-sync'));
@@ -204,9 +351,13 @@ async function testLocalizedDatePicker(page) {
     if (process.env.SCREENSHOT_PATH) await page.screenshot({ path: process.env.SCREENSHOT_PATH, fullPage: true });
     await testTbdTracking(page, worker);
     await testLocalizedDatePicker(page);
+    await testCountdownReminder(page);
+    await testStarSchedule(page, worker, catalog);
     assert.deepEqual(errors, []);
     console.log('Chrome extension: startup legacy migration, rendered cards, badge, manual refresh, offline retention and background alarm passed');
     console.log('Chrome extension: ICCV 2027 TBD search, save, reopen, automatic date update, calendar, badge and removal passed');
     console.log('Chrome extension: bilingual date picker, draft restoration, date order and manual save passed');
+    console.log('Chrome extension: countdown and badge colors follow manual deadline changes');
+    console.log('Chrome extension: hourly official checks and 15-minute star sync with manual overrides passed');
   } finally { await context.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

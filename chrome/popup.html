@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-sizing>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,150 +10,17 @@
   <body>
     <header class="header">
       <div class="brand">
-        <img class="logo" src="icons/logo-popup.png" width="28" height="28" alt="CCF DDL Tracker logo" />
-        <div>
+        <img class="logo" src="icons/logo-popup.png" width="32" height="32" alt="" data-i18n-title="logo_hint" />
         <h1 data-i18n="title">CCF DDL Tracker</h1>
-        <p data-i18n="subtitle_zh">一键添加和管理你的截止日期，徽标显示最近的剩余天数</p>
-        <p class="subtitle" data-i18n="subtitle_en">Add and manage your deadlines in one click, and show the nearest days left</p>
-        </div>
+        <span class="version-tag" aria-label="Version 3.0">v3.0</span>
       </div>
-      <span class="version-tag" aria-label="Version 2.8">v2.8</span>
-    </header>
-
-    <section class="action-grid">
-      <button id="show-add-panel" type="button" class="action-card" aria-pressed="false" disabled>
-        <span class="action-card-icon" aria-hidden="true">+</span>
-        <span class="action-card-title" data-i18n="add_section">新增截止日期</span>
-        <span class="action-card-text" data-i18n="add_hint">手动填写标题、日期和时间</span>
-      </button>
-      <button id="show-import-panel" type="button" class="action-card" aria-pressed="false" disabled>
-        <span class="action-card-icon" aria-hidden="true">
-          <svg viewBox="0 0 20 20" focusable="false">
-            <circle cx="8.5" cy="8.5" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-            <path d="M12 12l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
-        </span>
-        <span class="action-card-title" data-i18n="import_section">从 CCFDDL 导入</span>
-        <span class="action-card-text" data-i18n="import_hint_short">加载推荐会议并一键加入</span>
-      </button>
-    </section>
-
-    <section id="add-panel" class="form-card panel-card" hidden>
-      <form id="deadline-form">
-        <label>
-          <span data-i18n="title_label">标题</span>
-          <input id="title" type="text" placeholder="例如：ACL 2025" data-i18n-placeholder="title_placeholder" required />
-        </label>
-        <div class="row">
-          <div id="date-field">
-            <label for="date" data-i18n="date_label">日期</label>
-            <input id="date" type="text" role="combobox" autocomplete="off" spellcheck="false" required
-              aria-haspopup="dialog" aria-expanded="false" aria-controls="date-picker" />
-            <button id="date-toggle" type="button" aria-haspopup="dialog" aria-controls="date-picker"
-              aria-expanded="false" data-i18n-title="choose_date" aria-label="选择日期">
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <rect x="2.5" y="4" width="15" height="14" rx="2" />
-                <path d="M6 2v4m8-4v4M3 8.5h14" />
-              </svg>
-            </button>
-            <div id="date-picker" role="dialog" aria-labelledby="date-month" hidden>
-              <div class="date-nav">
-                <strong id="date-month" aria-live="polite"></strong>
-                <button id="date-prev" type="button" data-i18n-title="previous_month">
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>
-                </button>
-                <button id="date-next" type="button" data-i18n-title="next_month">
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>
-                </button>
-              </div>
-              <div id="date-weekdays" aria-hidden="true"></div>
-              <div id="date-days"></div>
-              <div class="date-actions">
-                <button id="date-clear" type="button" data-i18n="clear_date">清除</button>
-                <button id="date-today" type="button" data-i18n="today">今天</button>
-              </div>
-            </div>
-          </div>
-          <label>
-            <span data-i18n="time_label">时间</span>
-            <input id="time" type="time" value="23:59" />
-          </label>
-        </div>
-        <label>
-          <span data-i18n="link_label">卡片链接</span>
-          <input id="card-link" type="text" inputmode="url" placeholder="例如：https://2025.aclweb.org" data-i18n-placeholder="link_placeholder" />
-        </label>
-        <p id="timezone-note" class="field-hint timezone-note"></p>
-        <button type="submit" data-i18n="add_button">添加</button>
-      </form>
-    </section>
-
-    <section id="import-panel" class="import-card panel-card" hidden>
-      <div class="import-combobox">
-        <label class="search-label">
-          <span data-i18n="search_label">搜索会议</span>
-          <input id="ccfddl-search" type="text" placeholder="例如：ICML / SIGMOD" data-i18n-placeholder="search_placeholder" autocomplete="off" />
-        </label>
-        <p class="field-hint" data-i18n="import_click_hint">点击搜索框可获取最新会议列表</p>
-        <div id="ccfddl-dropdown" class="import-dropdown" hidden>
-          <ul id="ccfddl-list" class="import-list"></ul>
-          <p id="ccfddl-empty" class="empty" data-i18n="import_empty">
-            推荐会议会显示在这里
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="list-card">
-      <div class="list-header">
-        <h2 class="section-title">
-          <span data-i18n="my_section">我的 DDL</span>
-          <span id="count"></span>
-        </h2>
-        <div class="list-actions">
-          <button id="account-toggle" type="button" class="icon-ghost-btn account-toggle" aria-label="通过 GitHub 登录并合并 CCFDDL 收藏" disabled>
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-              <circle cx="10" cy="6.2" r="3" />
-              <path d="M4.5 17v-1.2a5.5 5.5 0 0 1 11 0V17" />
-            </svg>
-          </button>
-          <button id="refresh-deadlines" type="button" class="icon-ghost-btn" data-i18n-title="refresh_button" aria-label="刷新">
-            <svg class="refresh-icon" viewBox="0 0 20 20" focusable="false" aria-hidden="true">
-              <path
-                d="M15.8 6.2A6.2 6.2 0 1 0 16.2 13"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              />
-              <path
-                d="M16 3.8v4.5h-4.5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <p class="section-hint" data-i18n="context_hint">右键已公布的日期可添加到日历</p>
-      <div id="popup-status" class="popup-status" role="status" aria-live="polite">
-        <span id="popup-status-message">正在读取已保存的截止日期...</span>
-        <button id="popup-retry" type="button" class="ghost-btn" hidden>重试</button>
-      </div>
-      <ul id="deadline-list" aria-busy="true"></ul>
-      <p id="empty-state" class="empty" data-i18n="empty_state" hidden>还没有添加任何截止日期</p>
-    </section>
-
-    <footer class="footer-tools">
-      <div class="footer-actions">
-        <button id="lang-toggle" type="button" class="ghost-btn footer-toggle" disabled>EN</button>
+      <div class="header-actions">
+        <button id="lang-toggle" type="button" class="language-btn" disabled>EN</button>
         <button
           id="settings-toggle"
           type="button"
-          class="icon-ghost-btn footer-settings-btn"
+          class="icon-btn"
+          aria-controls="settings-panel"
           data-i18n-title="settings_button"
           aria-label="设置"
           aria-expanded="false"
@@ -170,6 +37,347 @@
             <circle cx="10" cy="10.31" r="2.2" fill="none" stroke="currentColor" stroke-width="1.35" />
           </svg>
         </button>
+      </div>
+    </header>
+
+    <div id="popup-status" class="popup-status" role="status" aria-live="polite">
+      <span id="popup-status-message">正在读取已保存的截止日期...</span>
+      <button id="popup-retry" type="button" class="secondary" hidden>重试</button>
+    </div>
+
+    <main id="workspace">
+      <section id="tracker" aria-labelledby="list-title">
+        <div class="action-grid">
+          <div id="import-panel" hidden>
+            <div class="import-combobox">
+              <button type="button" id="show-import-panel" aria-controls="ccfddl-dropdown" data-i18n-title="import_section" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75"/><path d="M13 13l4.5 4.5"/></svg>
+              </button>
+              <input id="ccfddl-search" type="search" data-i18n-title="import_section" placeholder="搜索并导入 CCFDDL 会议" data-i18n-placeholder="search_placeholder" autocomplete="off" spellcheck="false" aria-controls="ccfddl-dropdown" />
+              <kbd aria-hidden="true">/</kbd>
+              <button type="button" id="refresh-import" class="icon-btn" data-i18n-title="refresh_import" hidden>
+                <svg class="refresh-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 6.2A6.2 6.2 0 1 0 16.2 13M16 3.8v4.5h-4.5"/></svg>
+              </button>
+              <button type="button" id="close-search" class="icon-btn" data-i18n-title="close_search" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5"/></svg></button>
+            </div>
+            <div id="ccfddl-dropdown" class="import-dropdown" hidden>
+              <div id="import-order" role="group" data-i18n-title="import_order" hidden>
+                <button type="button" data-order="popular" aria-pressed="true" data-i18n="most_starred">最多收藏</button>
+                <button type="button" data-order="deadline" aria-pressed="false" data-i18n="due_soon">最近截止</button>
+                <small id="import-total"></small>
+              </div>
+              <p id="import-stale" role="status" data-i18n="import_stale" hidden>部分数据未能刷新，已保留上次结果。</p>
+              <ul id="ccfddl-list" class="import-list"></ul>
+              <p id="ccfddl-empty" class="empty" role="status" data-i18n="import_empty">推荐会议会显示在这里</p>
+            </div>
+          </div>
+          <button id="show-add-panel" type="button" class="primary" aria-controls="add-panel" data-i18n-title="add_manual" aria-label="手动添加" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
+          </button>
+        </div>
+
+        <div id="news-ticker" role="group" aria-label="会议新闻" hidden>
+          <button id="news-speaker" type="button" aria-label="暂停轮播">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M8.5 8 18 3.5v16L8.5 15Z" fill="currentColor" fill-opacity=".15"/>
+              <path d="M8.5 8h-4A2.5 2.5 0 0 0 2 10.5v2A2.5 2.5 0 0 0 4.5 15h4M5 15l1.5 5.2a1.6 1.6 0 0 0 3.1-.9l-1-4.2M21 8.7a5 5 0 0 1 0 5.6"/>
+            </svg>
+          </button>
+          <div class="news-window">
+            <a id="news-headline" target="_blank" rel="noopener noreferrer" dir="auto"></a>
+          </div>
+          <button id="news-next" type="button" data-i18n-title="news_next" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 5 5 5-5 5"/></svg>
+          </button>
+        </div>
+        <div class="list-header">
+          <h2 id="list-title" data-i18n="my_section">我的截止日期</h2>
+          <div class="list-actions">
+            <button type="button" id="show-agenda" class="icon-btn" data-i18n-title="agenda_title" aria-controls="agenda" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="2.5"/><path d="M6 2v4m8-4v4M3 8.5h14M6 12h1m3 0h1m3 0h.1M6 15h1m3 0h1"/></svg></button>
+            <button id="account-toggle" type="button" class="icon-btn account-toggle" aria-label="通过 GitHub 登录并合并 CCFDDL 收藏" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <circle cx="10" cy="6.2" r="3" />
+                <path d="M4.5 17v-1.2a5.5 5.5 0 0 1 11 0V17" />
+              </svg>
+            </button>
+            <button id="refresh-deadlines" type="button" class="icon-btn" data-i18n-title="refresh_button" aria-label="刷新" disabled>
+              <svg class="refresh-icon" viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                <path
+                  d="M15.8 6.2A6.2 6.2 0 1 0 16.2 13"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M16 3.8v4.5h-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="refresh-feedback" role="status" aria-live="polite" hidden></p>
+        <div id="filters" class="filters" role="group" data-i18n-title="filter_label">
+          <button type="button" data-filter="all" aria-pressed="true">
+            <span data-i18n="filter_all">全部</span> <span class="filter-count"></span>
+          </button>
+          <button type="button" data-filter="week" aria-pressed="false">
+            <span data-i18n="filter_week">7 天内</span> <span class="filter-count"></span>
+          </button>
+          <button type="button" data-filter="pending" aria-pressed="false">
+            <span data-i18n="filter_pending">待定</span> <span class="filter-count"></span>
+          </button>
+          <button type="button" data-filter="past" aria-pressed="false">
+            <span data-i18n="stage_finished">已结束</span> <span class="filter-count"></span>
+          </button>
+        </div>
+        <div id="day-filter" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="2.5"/><path d="M6 2v4m8-4v4M3 8.5h14M6 12h1m3 0h1m3 0h.1M6 15h1m3 0h1"/></svg>
+          <strong id="selected-date"></strong>
+          <button type="button" id="clear-day"><span data-i18n="all_dates">全部日期</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5"/></svg></button>
+        </div>
+
+        <ul id="deadline-list" aria-busy="true" aria-labelledby="list-title"></ul>
+        <div id="empty-state" hidden>
+          <svg class="empty-calendar" viewBox="0 0 100 85" aria-hidden="true">
+            <path class="sheet" d="M14 19q0-6 6-6h54q6 0 6 6v48q0 6-6 6H20q-6 0-6-6Z" transform="rotate(-9 47 43)"/>
+            <rect x="17" y="16" width="64" height="56" rx="9"/>
+            <path d="M17 32h64M33 10v12m32-12v12"/>
+            <path class="date-marks" d="M31 45h1m12 0h1m12 0h1m-27 12h1m12 0h1"/>
+            <circle cx="75" cy="62" r="16"/>
+            <path class="hand" d="M75 54v8l5 3"/>
+          </svg>
+          <h3 id="empty-title" data-i18n="empty_state">还没有添加任何截止日期</h3>
+          <p id="empty-hint" data-i18n="empty_hint">搜索会议即可导入，也可以手动添加。</p>
+          <button id="empty-action" class="secondary" type="button" data-i18n="import_section">从 CCFDDL 导入</button>
+        </div>
+      </section>
+
+      <aside id="agenda" aria-labelledby="agenda-heading" hidden>
+        <div class="view-heading">
+          <button id="close-agenda" class="icon-btn back" type="button" data-i18n-title="back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button>
+          <h2 id="agenda-heading" data-i18n="agenda_title">截止日历</h2>
+        </div>
+        <div class="date-nav">
+          <strong id="agenda-month" aria-live="polite"></strong>
+          <button type="button" class="secondary" id="agenda-today" data-i18n="today">今天</button>
+          <button type="button" class="icon-btn" id="agenda-prev" data-i18n-title="previous_month"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button>
+          <button type="button" class="icon-btn" id="agenda-next" data-i18n-title="next_month"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button>
+        </div>
+        <div id="agenda-weekdays"></div>
+        <div id="agenda-days"></div>
+        <div class="legend">
+          <span class="is-urgent" data-i18n="legend_urgent">不足 1 天</span>
+          <span class="is-week" data-i18n="legend_week">1–6 天</span>
+          <span class="is-upcoming" data-i18n="legend_upcoming">7 天及以上</span>
+          <span class="is-past" data-i18n="stage_finished">已结束</span>
+        </div>
+        <p class="agenda-hint" data-i18n="agenda_hint">选择日期查看当天的截止节点。</p>
+        <p class="context-hint" data-i18n="context_hint">右键列表中的日期可添加到日历。</p>
+      </aside>
+    </main>
+
+    <section id="add-panel" class="sub-page" aria-labelledby="add-heading" hidden>
+      <div class="view-heading">
+        <button id="back-add" class="icon-btn back" type="button" data-i18n-title="back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button>
+        <h2 id="add-heading" data-i18n="add_section">新增截止日期</h2>
+      </div>
+      <form id="deadline-form">
+        <label>
+          <span data-i18n="title_label">标题</span>
+          <input id="title" type="text" placeholder="例如：论文终稿提交" data-i18n-placeholder="title_placeholder" required />
+        </label>
+        <div id="icon-field">
+          <span id="icon-label" data-i18n="icon_label">图标</span>
+          <div id="icon-options" role="group" aria-labelledby="icon-label"></div>
+        </div>
+        <label id="original-stage" hidden>
+          <span id="original-stage-label"></span>
+          <input id="original-stage-name" type="text" data-i18n-placeholder="original_stage" />
+        </label>
+        <div id="manual-stages">
+          <div class="manual-stage" id="first-stage">
+            <div class="stage-caption">
+              <span class="stage-number" aria-hidden="true"></span>
+              <input id="manual-stage-name" class="manual-stage-name" autocomplete="off" type="text" />
+              <button type="button" class="remove-draft-stage" data-i18n-title="remove_stage">×</button>
+            </div>
+            <div class="row">
+              <div id="date-field" class="date-field">
+                <label for="date" data-i18n="date_label">日期</label>
+                <input id="date" class="stage-date-input" type="text" role="combobox" autocomplete="off" spellcheck="false" required
+                  aria-haspopup="dialog" aria-expanded="false" aria-controls="date-picker" />
+                <button id="date-toggle" class="date-toggle" type="button" aria-haspopup="dialog" aria-controls="date-picker"
+                  aria-expanded="false" data-i18n-title="choose_date" aria-label="选择日期">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <rect x="2.5" y="4" width="15" height="14" rx="2" />
+                    <path d="M6 2v4m8-4v4M3 8.5h14" />
+                  </svg>
+                </button>
+                <div id="date-picker" role="dialog" aria-labelledby="date-month" hidden>
+                  <div class="date-nav">
+                    <strong id="date-month" aria-live="polite"></strong>
+                    <button id="date-prev" type="button" data-i18n-title="previous_month">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg>
+                    </button>
+                    <button id="date-next" type="button" data-i18n-title="next_month">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>
+                    </button>
+                  </div>
+                  <div id="date-weekdays" aria-hidden="true"></div>
+                  <div id="date-days"></div>
+                  <div class="date-actions">
+                    <button id="date-clear" type="button" data-i18n="clear_date">清除</button>
+                    <button id="date-today" type="button" data-i18n="today">今天</button>
+                  </div>
+                </div>
+              </div>
+              <label>
+                <span data-i18n="time_label">时间</span>
+                <input id="time" class="stage-time-input" type="time" value="23:59" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <button type="button" id="add-stage" class="add-stage">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg>
+          <span data-i18n="add_time_stage">添加时间节点</span>
+        </button>
+        <label id="link-field">
+          <span data-i18n="link_label">卡片链接（选填）</span>
+          <input id="card-link" type="text" inputmode="url" placeholder="https://" data-i18n-placeholder="link_placeholder" />
+        </label>
+        <p id="timezone-note" class="field-hint timezone-note"></p>
+        <div class="form-actions">
+          <button type="button" id="cancel-add" class="secondary" data-i18n="cancel">取消</button>
+          <button type="submit" class="primary" data-i18n="add_button">添加</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="settings-panel" class="sub-page" aria-labelledby="settings-heading" hidden>
+      <div class="view-heading">
+        <button id="close-settings" class="icon-btn back" type="button" data-i18n-title="back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button>
+        <h2 id="settings-heading" data-i18n="settings_title">设置</h2>
+      </div>
+      <fieldset class="settings-group">
+        <label class="settings-option toggle">
+          <input id="sync-enabled" type="checkbox" aria-describedby="sync-status" disabled />
+          <span id="sync-label">同步网站收藏</span>
+        </label>
+        <p id="sync-status" class="sync-setting-status" role="status" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend class="settings-legend" data-i18n="theme_label">外观</legend>
+        <div class="theme-options switch-group">
+          <label class="settings-option">
+            <input type="radio" name="theme" value="system" checked />
+            <span data-i18n="theme_system">跟随系统</span>
+          </label>
+          <label class="settings-option">
+            <input type="radio" name="theme" value="light" />
+            <span data-i18n="theme_light">浅色</span>
+          </label>
+          <label class="settings-option">
+            <input type="radio" name="theme" value="dark" />
+            <span data-i18n="theme_dark">深色</span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend class="settings-legend" data-i18n="timezone_label">显示时区</legend>
+        <label class="settings-select-wrap">
+          <select data-i18n-title="timezone_label" id="timezone-select" class="settings-select"></select>
+        </label>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend class="settings-legend" data-i18n="time_format_label">时间显示</legend>
+        <div class="switch-group">
+          <label class="settings-option">
+            <input type="radio" name="time-format" value="24h" checked />
+            <span data-i18n="time_format_24h">24 小时制</span>
+          </label>
+          <label class="settings-option">
+            <input type="radio" name="time-format" value="12h" />
+            <span data-i18n="time_format_12h">12 小时制</span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend class="settings-legend" data-i18n="date_order_label">日期顺序</legend>
+        <div class="switch-group">
+          <label class="settings-option">
+            <input type="radio" name="date-order" value="ymd" checked />
+            <span data-i18n="date_order_ymd">年月日</span>
+          </label>
+          <label class="settings-option">
+            <input type="radio" name="date-order" value="mdy" />
+            <span data-i18n="date_order_mdy">月日年</span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="settings-group">
+        <label class="settings-option toggle">
+          <input id="precise-countdown-toggle" type="checkbox" />
+          <span data-i18n="countdown_precise">倒计时显示小时和分钟</span>
+        </label>
+      </fieldset>
+      <fieldset class="settings-group">
+        <label class="settings-option toggle">
+          <input id="news-enabled" type="checkbox" checked />
+          <span data-i18n="news_enabled">显示会议新闻</span>
+        </label>
+      </fieldset>
+      <fieldset class="settings-group">
+        <label class="settings-option toggle">
+          <input id="card-info-toggle" type="checkbox" checked />
+          <span data-i18n="card_info_show">显示会议标签</span>
+        </label>
+        <div class="settings-suboptions">
+          <label class="settings-option">
+            <input type="checkbox" name="card-info-field" value="ccf" checked />
+            <span data-i18n="card_info_field_ccf">CCF 等级</span>
+          </label>
+          <label class="settings-option">
+            <input type="checkbox" name="card-info-field" value="sub" checked />
+            <span data-i18n="card_info_field_sub">CCF 分类</span>
+          </label>
+          <label class="settings-option">
+            <input type="checkbox" name="card-info-field" value="core" />
+            <span data-i18n="card_info_field_core">CORE 等级</span>
+          </label>
+          <label class="settings-option">
+            <input type="checkbox" name="card-info-field" value="thcpl" />
+            <span data-i18n="card_info_field_thcpl">TH-CPL 等级</span>
+          </label>
+          <label class="settings-option">
+            <input type="checkbox" name="card-info-field" value="place" />
+            <span data-i18n="card_info_field_place">地点</span>
+          </label>
+        </div>
+      </fieldset>
+    </section>
+
+    <footer class="footer-tools">
+      <button type="button" id="zone-shortcut" aria-haspopup="dialog" aria-controls="zone-picker" aria-expanded="false" disabled>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><ellipse cx="10" cy="10" rx="3.3" ry="7.5"/><path d="M2.5 10h15"/></svg>
+        <span id="zone-name"></span>
+        <svg class="zone-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      </button>
+      <div id="zone-picker" role="dialog" aria-labelledby="zone-name" hidden>
+        <label class="zone-query">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75"/><path d="M13 13l4.5 4.5"/></svg>
+          <input id="zone-search" type="search" role="combobox" autocomplete="off" spellcheck="false"
+            aria-controls="zone-options" aria-autocomplete="list" aria-expanded="true"
+            data-i18n-placeholder="timezone_search" data-i18n-title="timezone_search" />
+        </label>
+        <div id="zone-options" role="listbox" aria-labelledby="zone-name"></div>
+        <p id="zone-empty" role="status" data-i18n="timezone_empty" hidden>未找到匹配的时区</p>
       </div>
       <div class="footer-links">
         <a
@@ -259,98 +467,6 @@
       </div>
     </footer>
 
-    <section id="settings-panel" class="settings-panel" hidden>
-      <p class="settings-title" data-i18n="settings_title">设置</p>
-      <fieldset class="settings-group">
-        <label class="settings-option">
-          <input id="sync-enabled" type="checkbox" aria-describedby="sync-status" disabled />
-          <span id="sync-label">同步网站收藏</span>
-        </label>
-        <p id="sync-status" class="sync-setting-status" role="status" aria-live="polite"></p>
-      </fieldset>
-      <fieldset class="settings-group">
-        <legend class="settings-legend" data-i18n="theme_label">外观</legend>
-        <div class="theme-options">
-          <label class="theme-option">
-            <input type="radio" name="theme" value="system" checked />
-            <span data-i18n="theme_system">跟随系统</span>
-          </label>
-          <label class="theme-option">
-            <input type="radio" name="theme" value="light" />
-            <span data-i18n="theme_light">浅色</span>
-          </label>
-          <label class="theme-option">
-            <input type="radio" name="theme" value="dark" />
-            <span data-i18n="theme_dark">深色</span>
-          </label>
-        </div>
-      </fieldset>
-      <fieldset class="settings-group">
-        <legend class="settings-legend" data-i18n="timezone_label">显示时区</legend>
-        <label class="settings-select-wrap">
-          <select id="timezone-select" class="settings-select"></select>
-        </label>
-      </fieldset>
-      <fieldset class="settings-group">
-        <legend class="settings-legend" data-i18n="time_format_label">时间显示</legend>
-        <label class="settings-option">
-          <input type="radio" name="time-format" value="24h" checked />
-          <span data-i18n="time_format_24h">24 小时制</span>
-        </label>
-        <label class="settings-option">
-          <input type="radio" name="time-format" value="12h" />
-          <span data-i18n="time_format_12h">12 小时制</span>
-        </label>
-      </fieldset>
-      <fieldset class="settings-group">
-        <legend class="settings-legend" data-i18n="date_order_label">日期顺序</legend>
-        <label class="settings-option">
-          <input type="radio" name="date-order" value="ymd" checked />
-          <span data-i18n="date_order_ymd">年月日</span>
-        </label>
-        <label class="settings-option">
-          <input type="radio" name="date-order" value="mdy" />
-          <span data-i18n="date_order_mdy">月日年</span>
-        </label>
-      </fieldset>
-      <fieldset class="settings-group">
-        <legend class="settings-legend" data-i18n="countdown_label">倒计时显示</legend>
-        <label class="settings-option">
-          <input id="precise-countdown-toggle" type="checkbox" />
-          <span data-i18n="countdown_precise">显示小时和分钟</span>
-        </label>
-      </fieldset>
-      <fieldset class="settings-group">
-        <legend class="settings-legend" data-i18n="card_info_label">会议标签</legend>
-        <label class="settings-option">
-          <input id="card-info-toggle" type="checkbox" checked />
-          <span data-i18n="card_info_show">在我的截止日期中显示会议标签</span>
-        </label>
-        <div class="settings-suboptions" aria-label="会议标签字段">
-          <label class="settings-option">
-            <input type="checkbox" name="card-info-field" value="ccf" checked />
-            <span data-i18n="card_info_field_ccf">CCF 等级</span>
-          </label>
-          <label class="settings-option">
-            <input type="checkbox" name="card-info-field" value="sub" checked />
-            <span data-i18n="card_info_field_sub">CCF 分类</span>
-          </label>
-          <label class="settings-option">
-            <input type="checkbox" name="card-info-field" value="core" />
-            <span data-i18n="card_info_field_core">CORE 等级</span>
-          </label>
-          <label class="settings-option">
-            <input type="checkbox" name="card-info-field" value="thcpl" />
-            <span data-i18n="card_info_field_thcpl">TH-CPL 等级</span>
-          </label>
-          <label class="settings-option">
-            <input type="checkbox" name="card-info-field" value="place" />
-            <span data-i18n="card_info_field_place">地点</span>
-          </label>
-        </div>
-      </fieldset>
-    </section>
-
     <section id="deadline-context-menu" class="context-menu" hidden>
       <p class="context-menu-title" data-i18n="calendar_menu_title">添加到日历</p>
       <button type="button" class="context-menu-item" data-context-action="google">
@@ -398,7 +514,13 @@
     </section>
 
     <script src="date-picker.js"></script>
+    <script src="agenda.js"></script>
+    <script src="deadline-icons.js"></script>
+    <script src="manual-editor.js"></script>
+    <script src="news.js"></script>
+    <script src="search-cache.js"></script>
     <script src="popup.js"></script>
+    <script src="zone-picker.js"></script>
     <script src="popup-sync.js"></script>
   </body>
 </html>

@@ -1,148 +1,88 @@
 <div align="center">
-  <img src="assets/ccf-ddl-tracker-logo.png" alt="CCF DDL Tracker Logo" width="96" />
+  <img src="chrome/icons/icon128.png" width="64" alt="CCFDDL" />
 
-  # CCF DDL Tracker
+# CCF DDL Tracker
 
-  轻量的 Chrome 扩展，用于管理 CCF 相关会议截止日期，支持手动添加、整届会议导入、简约卡片和可选的 CCFDDL 收藏同步。
+**版本:** `v3.0` · [English](README.md)
 
-  **版本:** `v2.8`
+[下载 v3.0 安装包](https://github.com/jaychempan/ccf-ddl-tracker/releases/download/v3.0/ccf-ddl-tracker-v3.0.0.zip) · [新版亮点](https://github.com/jaychempan/ccf-ddl-tracker/releases/tag/v3.0) · [插件官网](https://jianchengpan.space/ccf-ddl-tracker/) · [Chrome 应用商店](https://chromewebstore.google.com/detail/fnnpcnlkehcbickmdmepjpjimgcleidd)
 
-  [English Version](README.md) ·
-  [GitHub Pages](https://jaychempan.github.io/ccf-ddl-tracker/) ·
-  [Chrome Web Store](https://chromewebstore.google.com/detail/fnnpcnlkehcbickmdmepjpjimgcleidd?utm_source=item-share-cb) ·
-  [Chrome 扩展说明](chrome/README.md) ·
-  [CCFDDL 数据源](https://github.com/ccfddl/ccf-deadlines) ·
-  [项目仓库](https://github.com/jaychempan/ccf-ddl-tracker)
 </div>
 
----
+**摘要交完，离全文截止还有多久？** 在 Chrome 里添加一届会议，摘要、全文、Rebuttal 等节点就会排在同一张卡片里。一个节点到期后，卡片自动开始倒数下一个。把组内初稿和导师反馈也加进去，就能在同一张月历上安排投稿。
 
-## 预览
+![v3.0 宽屏选项页，左侧是按下一节点排序的截止日期卡片，右侧是月历](website/media/v3/wide-zh.png)
 
-<div align="center">
-  <img src="website/previewv2.8.png" alt="CCF DDL Tracker v2.8 中 ICCV 2027 从待定到开始倒计时的卡片预览，日期为示例" width="720" />
-</div>
+*右键点击扩展图标，选择「选项」即可在宽屏下并排查看列表和月历。文中截图均使用演示数据，投稿时间请以会议官网为准。*
 
-v2.8 支持提前追踪截止时间待定的会议。在“从 CCFDDL 导入”中搜索会议和年份，例如 `ICCV2027` 或 `ICCV 2027`，即使截止时间标为 `TBD`，也可以点击“添加会议”。CCFDDL 公布日期后，已保存的卡片会在下次检查时自动更新。打开弹窗或点击刷新即可检查，后台也会每 6 小时检查一次，无需登录。
+## 安装与升级
 
-[下载 v2.8.0 扩展安装包（ZIP）](https://github.com/jaychempan/ccf-ddl-tracker/releases/download/v2.8/ccf-ddl-tracker-v2.8.0.zip)，解压后即可通过开发者模式加载。Chrome 应用商店版本单独更新。
+- **首次安装**　[下载并解压 ZIP](https://github.com/jaychempan/ccf-ddl-tracker/releases/download/v3.0/ccf-ddl-tracker-v3.0.0.zip)，打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。Edge 可在 `edge://extensions/` 操作。将扩展固定到工具栏，就能随时查看倒计时。
+- **已安装解压版**　更新原目录中的文件，在扩展管理页重新加载原安装项，以保留本地截止日期和设置。打开弹窗，确认标题旁显示 **v3.0**。使用收藏同步时，请刷新已打开的 CCFDDL 网页。
+- **已安装商店版**　商店单独审核，请等待原安装项自动更新。另行加载 ZIP 会创建独立的安装项，两者的本地数据互不相通。
 
----
+## 从选会到定稿
 
-## 安装
+<p align="center">
+  <img src="website/media/v3/search-zh.png" width="32%" alt="按收藏数浏览会议，查看会议标签和最近的截止时间" />
+  <img src="website/media/v3/stages-zh.png" width="32%" alt="点击会议卡片，查看每个阶段、日期和日历导出按钮" />
+  <img src="website/media/v3/manual-zh.png" width="32%" alt="手动添加多个节点并选择图标" />
+</p>
 
-### Chrome Web Store
+1. **选会。** 按 `/` 打开搜索。留空时可切换「最多收藏」和「最近截止」，也可以输入会议简称。展开结果核对投稿轮次，点「添加会议」导入该届可用节点。日期待定的会议也能先收藏，CCFDDL 公布日期后会自动补齐。搜索和列表共用设置里的会议标签。
+2. **跟进节点。** 点击卡片展开全部节点。点某个节点旁的日历图标，可以添加到 Google 日历、导出到 Apple / iCloud 日历或下载 ICS 文件。可单独移除节点，卡片底部的「移除」会删除整组。
+3. **排自己的进度。** 点搜索框右侧的 **＋**，从 8 个图标中选一个，用「添加时间节点」把初稿、导师反馈和终稿放在一张卡片上。以后还可点「添加节点」补充时间，同名卡片会保持独立。
 
-可直接从 Chrome 应用商店安装：
+## 工具栏上的 0 是什么意思？
 
-<div align="center">
-  <a href="https://chromewebstore.google.com/detail/fnnpcnlkehcbickmdmepjpjimgcleidd?utm_source=item-share-cb" target="_blank" rel="noopener">
-    <img src="https://fonts.gstatic.com/s/i/productlogos/chrome_store/v7/192px.svg" alt="Chrome Web Store" width="56" height="56" />
-  </a>
-</div>
+**红底白字的 `0` 表示离最近一次截止不足 24 小时。** 工具栏的橙色 CCFDDL 图标上，白色数字显示最近一个已确定节点剩余的完整天数。待定和已结束的节点不计入。打开弹窗就能看到还剩几小时、几分钟。
 
-### 开发者模式安装
+| 剩余时间 | 徽标底色、列表图标、倒计时与月历圆点 | 徽标示例 |
+| --- | --- | --- |
+| 不足 24 小时 | 红色 | 还剩 9 小时 → `0` |
+| 满 24 小时，不足 7 天 | 深黄色 | 还剩 2 天 6 小时 → `2` |
+| 7 天及以上 | 蓝色 | 还剩 12 天 → `12` |
 
-1. 打开 Chrome，进入 `chrome://extensions/`。
-2. 打开 `开发者模式`。
-3. 点击 `加载已解压的扩展程序`。
-4. 选择解压后包含 `manifest.json` 的文件夹。如果使用仓库源码，选择 [`chrome/`](chrome/) 目录。
-5. 固定到工具栏后点击图标即可使用。
+点击底栏的 **中国 - 上海**（`Asia/Shanghai`），按城市或时区名称切换。列表和月历会按新时区显示，已保存的截止时刻保持不变。用「全部」「7 天内」「待定」「已结束」筛选卡片，或点「我的截止日期」旁的日历图标，选一天查看当天节点。「全部日期」可取消日期筛选。
 
-升级已解压版本时，更新原 `chrome/` 目录，在 `chrome://extensions/`（或 `edge://extensions/`）中点击**重新加载**，重新打开弹窗并确认显示 **v2.8**。连接收藏前，刷新已打开的 ccfddl.com 标签页；保留原安装项以沿用本地数据。
+右上角可切换中英文、调整主题、日期顺序、12/24 小时制和倒计时精度。按 `Esc` 可关闭菜单或返回。
 
-<details>
-  <summary>需要更细的扩展说明？</summary>
+## 哪些内容会自动更新？
 
-  可查看 [chrome/README.md](chrome/README.md)。
-</details>
+点「我的截止日期」旁的**刷新**，可立即检查以下所有已启用的数据源。全部成功会短暂显示 ✓，部分失败会提示并保留该来源上次的数据。搜索框里的刷新只更新公开会议资料与收藏数。
 
----
+| 内容 | 自动更新频率 |
+| --- | --- |
+| 已导入的会议日期和待定节点 | 打开弹窗时每小时最多检查一次，后台每 6 小时独立检查一次 |
+| 搜索目录与全站公开收藏数 | 各缓存 24 小时，到期后在下次搜索时更新。目录就绪即可搜索，无需等待收藏数 |
+| 会议新闻 | 列表可见时检查，成功后缓存 6 小时，失败后 30 分钟再试 |
+| 个人网站收藏（可选） | 每 15 分钟同步一次。打开 CCFDDL 网站或在扩展里增删会议也会触发同步 |
 
+**会议新闻**位于搜索框下方。多条新闻每 6 秒自动切换，悬停暂缓，点小喇叭暂停或继续，点箭头看下一条。开启系统「减少动态效果」时可手动切换。点击带链接的标题查看原文，在设置里关闭新闻即可停止请求。
 
-## 核心功能
+## 收藏同步与隐私
 
-- **简约会议卡片**：同届会议合并显示，默认展示最近节点，展开后查看阶段、投稿轮次并逐项添加日历。
+搜索和追踪无需登录。会议数据来自 [CCFDDL](https://github.com/ccfddl/ccf-deadlines)，公开收藏数匿名获取，请求中不含搜索词或已保存的截止日期。截止日期和设置保存在浏览器本地。手动添加的项目不参与网站同步。
 
-- **原生贴靠弹窗**：点击扩展图标后，会直接打开紧凑的 Chrome popup，而不是单独窗口。
-- **手动添加 + 导入会议**：既可以新增自定义截止日期，也可以从 CCFDDL 导入推荐会议。
-- **官网直达**：导入的会议会保留官网链接，加入列表后可点击会议标题打开官网。
-- **会议标签**：展开后的会议卡片默认显示已有的 CCF 等级和分类标签，可在设置中选择 CORE、TH-CPL 和地点；加载推荐会议时会补全可匹配的旧条目标签。
-- **日历接力**：右键已有确切日期的卡片，可直接发往 Google Calendar，或下载适用于 Apple / iCloud 等日历的 ICS 文件。
-- **中英双语**：可在底部工具栏中切换中文和英文界面。
-- **显示设置**：支持显示时区切换、`24 小时 / 12 小时` 时间制，以及 `年月日 / 月日年` 日期顺序切换。
-- **夜间模式**：默认跟随系统外观，系统切换时即时响应，也可在设置中固定为浅色或深色。
-- **启动优化与恢复**：时区设置按需初始化，日期格式器复用；本地读取失败或超时时显示重试，不会清空已保存的截止日期。
-- **减少后台工作**：角标在剩余天数变化、DDL 到期时更新，修改截止日期后立即更新；只有日期已确定且尚未到期的节点才计入角标。
-- **会议加载恢复**：通过 HTTPS 直接导入，失败时回退至任一可用的中英文 ICS，每个请求设有 10 秒超时。
-- **标签页备用入口**：右键扩展图标选择“选项”，在普通标签页中使用同一工具和同一份本地数据。
-- **可选 CCFDDL 收藏同步**：连接已登录的 CCFDDL 网站标签页，合并会议收藏与我的 DDL。手动截止日期保留在本地，扩展不保存 GitHub Token。
+如需双向同步，点「我的截止日期」旁的账号图标，在 [CCFDDL](https://ccfddl.com/) 用 GitHub 登录，并保持该网页打开。首次连接会合并两边的收藏。**同步开启后，移除整届会议或最后一个节点也会取消网站收藏。** 在设置中关闭「同步网站收藏」可断开连接，并保留两边已有的数据。
 
----
+[使用指南](https://jianchengpan.space/ccf-ddl-tracker/guide/) · [隐私说明](https://jianchengpan.space/ccf-ddl-tracker/privacy/) · [弹窗与保存排查](chrome/POPUP-TROUBLESHOOTING.md#中文) · [开发、测试与打包](chrome/README.md)
 
-## 同步 CCFDDL 收藏
-
-点击 **我的截止日期** 右侧的小账号图标即可连接。已有已登录的 CCFDDL 标签页时直接连接，否则在打开的网站上使用 GitHub 登录，并保留该标签页。此后扩展每分钟、打开网站或扩展时、修改本地条目后自动同步；现有刷新按钮同时刷新截止日期和收藏。连接后再次点击该图标直接刷新收藏，不弹出菜单；悬停可查看状态。若需断开，在设置中取消勾选“同步网站收藏”。扩展修改收藏后，网站页面可能需要刷新才显示。
-
-首次连接合并双方收藏。每个网站星标对应一届会议，尚未到期的摘要、投稿、答辩和录用通知节点合并在一张卡片中。当年及以后标为 `TBD` 的收藏也会出现在“我的截止日期”中。展开卡片可查看不同轮次，并将已确定日期的节点分别添加到日历。
-
-“添加会议”一次添加该届可用节点。“移除会议”删除整届并在开启同步时取消收藏。删除其中一条只在本地隐藏该阶段；删除该届会议最后一条已保存的截止日期时，会取消网站星标。网站取消收藏后，扩展删除关联的会议条目，保留手动 DDL。
-
-旧版导入和 ICS 条目在刷新后仍缺少会议 ID 时，可从最新会议列表重新添加以建立关联。尚未识别的收藏保留在网站，后续可匹配时再导入。
-
-断网时保留操作，恢复后重试。网站账号变更会暂停同步；若需换号，请断开后重新连接，将保留的本地会议合并到新账号。断开保留本地数据和网站收藏，但取消尚未完成的同步操作。扩展通过隔离的网站脚本复用 HttpOnly 登录会话，仅在本地保存登录名、待同步会议 ID 和同步状态，不读取或存储 GitHub Token，无需修改网站后端或增加扩展权限。
-
-此功能同步 CCFDDL 的会议收藏，不是 GitHub 仓库 Star。升级说明见 [v2.8.0 发布说明](releases/v2.8.0.md)。
-
----
-
-## 自定义
-
-- **语言**：可在 popup 底部切换中文和英文。
-- **外观**：在设置中选择“跟随系统 / 浅色 / 深色”，选择会自动保存到本机。
-- **时区**：可在设置面板中切换截止时间显示时区，默认是 `Asia/Shanghai`。
-- **时间制式**：可在设置面板中选择 `24 小时` 或 `12 小时（AM/PM）`。
-- **日期顺序**：可切换 `YYYY/MM/DD` 或 `MM/DD/YYYY`。
-- **会议标签**：在设置 → 会议标签中开关显示并选择字段。已保存的关闭选择会保留；旧条目缺少标签时，点击导入区搜索框加载推荐会议，会按会议标题和截止时间补全能够唯一匹配的条目。
-- **日历操作**：可对已保存或导入的截止日期卡片点击右键，打开日历菜单。
-- **导入会议卡片**：导入后的会议可加入个人列表，并支持直接跳转会议官网。
-
----
-
-## 添加到日历
-
-1. 打开弹窗，找到已有确切日期的卡片。`TBD` 节点在日期公布后即可导出。
-2. 右键卡片导出最近节点；也可展开会议，点击指定阶段的日历图标。
-3. 选择 `Google Calendar` 可在浏览器中打开预填好的日历事件。
-4. 选择 `Apple / iCloud (.ics)` 或 `下载 ICS 文件`，可导入到支持 ICS 的日历应用。
-
----
-
-## 数据来源与隐私
-
-- **主数据源**：[CCFDDL HTTPS YAML](https://ccfddl.com/conference/allconf.yml)，由 [`ccfddl/ccf-deadlines`](https://github.com/ccfddl/ccf-deadlines) 维护
-- **回退数据源**：YAML 请求失败时，可从任一可用的 CCFDDL 中英文 ICS 加载已有日期的节点。搜索 `TBD` 节点需要加载 YAML 会议列表。
-- **存储方式**：`chrome.storage.local`
-- **隐私**：默认本地存储，可选 CCFDDL 账号同步，无遥测
-
----
-
-## 开发
-
-- 仓库：<https://github.com/jaychempan/ccf-ddl-tracker>
-- 网站源码：[website/](website/)
-- GitHub Pages 地址：<https://jaychempan.github.io/ccf-ddl-tracker/>
-- Chrome 扩展说明：[chrome/README.md](chrome/README.md)
-- 技术栈：Manifest V3、Vanilla JavaScript、`chrome.storage.local`
-- 共同开发：欢迎提交 Issue 和 Pull Request
-
-## 常见问题
-
-如果 Edge 或 Chrome 的工具栏弹窗无法打开，请查看[弹窗卡顿排查指南](chrome/POPUP-TROUBLESHOOTING.md#中文)。macOS 上的 Chrome 优先在 `chrome://settings/help` 更新并重新启动，以应用浏览器官方修复，再测试闲置后的首次点击。v2.4 可通过右键图标 →“选项”在普通标签页中使用工具。启动优化减少扩展自身的工作量，但不能保证解决浏览器未显示弹窗或未执行 JavaScript 的问题。
+维护者可用[新闻编辑器](https://jianchengpan.space/ccf-ddl-tracker/news/)生成内容，核对后将 [chrome/news.json](chrome/news.json) 提交到 `main` 即可更新新闻。[查看发布流程](chrome/README.md#conference-news)
 
 ## 更新日志
 
 <details open>
+  <summary><strong>v3.0</strong> · 投稿时间线、月历与分级倒计时</summary>
+
+  - 搜索新增「最多收藏」「最近截止」和统一的会议标签，支持按需刷新公开数据。
+  - 一张手动卡片可包含多个节点，列表与月历可联动筛选。工具栏、倒计时与日历统一临期颜色。
+  - 底栏可以直接切换时区，搜索框下方新增会议新闻轮播。
+
+  [查看完整发布说明](releases/v3.0.0.md)
+</details>
+
+<details>
   <summary><strong>v2.8</strong> - 追踪截止时间待定的会议</summary>
 
   - 支持搜索和添加当年及以后标为 `TBD` 的会议，也可通过网站收藏同步导入。

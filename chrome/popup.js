@@ -5,14 +5,20 @@ performance.measure("ccf-popup-document-to-script", { start: 0, end: "ccf-popup-
 document.addEventListener("DOMContentLoaded", () => {
   performance.mark("ccf-popup-dom-ready");
   performance.measure("ccf-popup-document-to-dom", { start: 0, end: "ccf-popup-dom-ready" });
+  // Let Chrome measure the preferred height for one layout without blocking startup.
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => { delete document.documentElement.dataset.sizing; });
+  });
 }, { once: true });
 
 const STORAGE_KEY = "deadlines";
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const REFRESH_INTERVAL_MS = 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
+const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
+const MS_PER_WEEK = 7 * MS_PER_DAY;
 const STARTUP_CLICK_GUARD_MS = 300;
 const STORAGE_READ_TIMEOUT_MS = 3000;
 const CONFERENCE_FETCH_TIMEOUT_MS = 10000;
+const STAR_COUNT_TIMEOUT_MS = 5000;
 const CONFERENCE_PARSER_TIMEOUT_MS = 3000;
 const MAX_CACHED_FORMATTERS = 128;
 const CONTEXT_MENU_MARGIN_PX = 8;
@@ -106,19 +112,35 @@ const cardLinkInput = document.getElementById("card-link");
 const timeZoneNote = document.getElementById("timezone-note");
 const listEl = document.getElementById("deadline-list");
 const emptyEl = document.getElementById("empty-state");
-const countEl = document.getElementById("count");
+const emptyAction = document.getElementById("empty-action");
+const workspace = document.getElementById("workspace");
+const tracker = document.getElementById("tracker");
+const agendaPanel = document.getElementById("agenda");
+const agendaToggle = document.getElementById("show-agenda");
+const zoneShortcut = document.getElementById("zone-shortcut");
+const wideScreen = window.matchMedia?.("(min-width: 760px)");
+const filters = document.getElementById("filters");
+const filterButtons = Array.from(document.querySelectorAll("[data-filter]"));
+const clearDay = document.getElementById("clear-day");
+const closeSearch = document.getElementById("close-search");
 const addActionBtn = document.getElementById("show-add-panel");
 const importActionBtn = document.getElementById("show-import-panel");
 const addPanel = document.getElementById("add-panel");
 const importPanel = document.getElementById("import-panel");
 const ccfddlSearchInput = document.getElementById("ccfddl-search");
 const ccfddlDropdown = document.getElementById("ccfddl-dropdown");
+const importOrder = document.getElementById("import-order");
+const importOrderButtons = importOrder.querySelectorAll("button");
+const importTotal = document.getElementById("import-total");
+const importStale = document.getElementById("import-stale");
+const refreshImportBtn = document.getElementById("refresh-import");
 const ccfddlList = document.getElementById("ccfddl-list");
 const ccfddlEmpty = document.getElementById("ccfddl-empty");
 const langToggle = document.getElementById("lang-toggle");
 const settingsToggle = document.getElementById("settings-toggle");
 const settingsPanel = document.getElementById("settings-panel");
 const refreshDeadlinesBtn = document.getElementById("refresh-deadlines");
+const refreshFeedback = document.getElementById("refresh-feedback");
 const timeFormatInputs = Array.from(document.querySelectorAll('input[name="time-format"]'));
 const dateOrderInputs = Array.from(document.querySelectorAll('input[name="date-order"]'));
 const timeZoneSelect = document.getElementById("timezone-select");
@@ -132,6 +154,19 @@ const popupStatusMessage = document.getElementById("popup-status-message");
 const popupRetryBtn = document.getElementById("popup-retry");
 
 let ccfddlItems = [];
+let catalogFromCache = false;
+let catalogStartedAt = null;
+const importSearchIndex = new WeakMap();
+let importRenderFrame = null;
+let selectedImportOrder = "popular";
+let publicStarCounts = new Map();
+let countsStartedAt = null;
+let isLoadingStars = false;
+let savedDeadlines = [];
+let activeFilter = "all";
+let selectedDay = "";
+let agenda;
+let isAgendaOpen = false;
 let currentLang = "zh";
 const LANG_STORAGE_KEY = "language";
 let currentTimeFormat = "24h";
@@ -141,14 +176,16 @@ let isPreciseCountdownEnabled = true;
 let isCardInfoEnabled = true;
 let currentCardInfoFields = { ...DEFAULT_CARD_INFO_FIELDS };
 let refreshTimer = null;
-let refreshButtonAnimationTimer = null;
+let homeRefreshing = false;
+let refreshFeedbackTimer = null;
+let searchFeedbackTimer = null;
 let isAddFormExpanded = false;
 let isCcfddlExpanded = false;
 let isCcfddlDropdownOpen = false;
 let isCcfddlLoading = false;
 let isSettingsOpen = false;
 let activeContextDeadline = null;
-const expandedConferences = new Set();
+const expandedGroups = new Set();
 const popupOpenedAt = performance.now();
 const timeZoneSupportCache = new Map();
 const dateTimeFormatterCache = new Map();
@@ -161,16 +198,34 @@ let isPopupReady = false;
 const translations = {
   zh: {
     title: "CCF DDL Tracker",
-    subtitle_zh: "一键添加和管理你的截止日期，徽标显示最近的剩余天数",
-    subtitle_en: "",
+    logo_hint: "一键添加和管理你的截止日期，徽标显示最近的剩余天数",
     open: "打开 CCFDDL",
     contribute: "共同开发",
     github_repo: "GitHub 仓库",
     official_site: "插件主页",
     add_section: "新增截止日期",
-    add_hint: "手动填写标题、日期和时间",
+    add_manual: "手动添加",
+    back: "返回",
+    cancel: "取消",
+    close_search: "关闭搜索",
+    filter_label: "筛选截止日期",
+    filter_all: "全部",
+    filter_week: "7 天内",
+    filter_pending: "待定",
+    agenda_title: "截止日历",
+    legend_urgent: "不足 1 天",
+    legend_week: "1–6 天",
+    legend_upcoming: "7 天及以上",
+    agenda_hint: "选择日期查看当天的截止节点。",
+    all_dates: "全部日期",
+    empty_hint: "搜索会议即可导入，也可以手动添加。",
+    empty_week: "未来 7 天没有截止日期",
+    empty_pending: "暂无时间待定的会议",
+    empty_past: "暂无已结束的截止日期",
+    empty_day: "当天没有截止日期",
+    no_results: "未找到匹配的会议，试试其他简称或年份。",
     title_label: "标题",
-    title_placeholder: "例如：ACL 2025",
+    title_placeholder: "例如：论文终稿提交",
     date_label: "日期",
     choose_date: "选择日期",
     date_hint_ymd: "年/月/日",
@@ -182,11 +237,17 @@ const translations = {
     clear_date: "清除",
     today: "今天",
     time_label: "时间",
-    link_label: "卡片链接",
-    link_placeholder: "例如：https://2025.aclweb.org",
+    link_label: "卡片链接（选填）",
+    link_placeholder: "https://",
     add_button: "添加",
     import_section: "从 CCFDDL 导入",
-    import_hint_short: "加载推荐会议并一键加入",
+    import_order: "会议排序方式",
+    import_total: (count) => `共 ${count} 届`,
+    refresh_import: "刷新会议资料和收藏数",
+    import_stale: "部分数据未能刷新，已保留上次结果。",
+    most_starred: "最多收藏",
+    due_soon: "最近截止",
+    star_count: (count) => `CCFDDL 收藏数 ${count}`,
     loading: "加载中...",
     popup_loading: "正在读取已保存的截止日期...",
     popup_load_failed: "读取本地数据失败，请重试。已保存的数据不会被清空。",
@@ -194,15 +255,19 @@ const translations = {
     popup_background_unavailable: "扩展后台未连接，请重新加载扩展后再试。已有数据会保留。",
     reload_extension: "重新加载扩展",
     retry: "重试",
-    search_label: "搜索会议",
-    search_placeholder: "例如：ICML / SIGMOD",
-    import_click_hint: "点击搜索框可获取最新会议列表",
+    search_placeholder: "搜索并导入 CCFDDL 会议",
     import_empty: "推荐会议会显示在这里",
     my_section: "我的截止日期",
-    context_hint: "右键已公布的日期可添加到日历",
+    context_hint: "右键列表中的日期可添加到日历。",
     empty_state: "还没有添加任何截止日期",
     refresh_button: "刷新",
-    refresh_official: "同步官网最新截止时间",
+    refresh_official: "刷新截止日期、会议资料、收藏数和新闻",
+    refresh_done: "刷新完成",
+    news_enabled: "显示会议新闻",
+    news_title: "会议新闻",
+    news_next: "下一条新闻",
+    news_pause: "暂停新闻轮播",
+    news_resume: "继续新闻轮播",
     settings_button: "设置",
     settings_title: "设置",
     theme_label: "外观",
@@ -210,6 +275,9 @@ const translations = {
     theme_light: "浅色",
     theme_dark: "深色",
     timezone_label: "显示时区",
+    timezone_switch: "切换时区",
+    timezone_search: "搜索城市或时区",
+    timezone_empty: "未找到匹配的时区",
     timezone_group_featured: "常用",
     timezone_group_asia_pacific: "亚太",
     timezone_group_europe_africa: "欧洲 / 非洲",
@@ -221,10 +289,8 @@ const translations = {
     date_order_label: "日期顺序",
     date_order_ymd: "年月日",
     date_order_mdy: "月日年",
-    countdown_label: "倒计时显示",
-    countdown_precise: "显示小时和分钟",
-    card_info_label: "会议标签",
-    card_info_show: "在我的截止日期中显示会议标签",
+    countdown_precise: "倒计时显示小时和分钟",
+    card_info_show: "显示会议标签",
     card_info_field_ccf: "CCF 等级",
     card_info_field_sub: "CCF 分类",
     card_info_field_core: "CORE 等级",
@@ -233,9 +299,18 @@ const translations = {
     open_site: "打开卡片链接",
     add_item: "添加",
     delete_item: "删除",
-    remove_conference: "移除会议",
+    icon_label: "图标",
+    add_time_stage: "添加时间节点",
+    stage_number: (n) => "节点 " + n,
+    stage_placeholder: "节点名称，例如初稿",
+    original_stage: "原截止日期",
+    append_stage: "添加节点",
+    remove_card: "移除",
+    remove_card_hint: (title) => `移除「${title}」及其所有节点`,
     remove_stage: "移除节点",
     add_conference: "添加会议",
+    already_added: "已添加",
+    reimport: "重新导入会议",
     conference_next: "接下来",
     conference_finished: "本届已无待办节点",
     conference_tracking: "公布后自动更新",
@@ -253,8 +328,10 @@ const translations = {
     calendar_menu_google: "添加到 Google Calendar",
     calendar_menu_apple: "添加到 Apple / iCloud 日历（.ics）",
     calendar_menu_ics: "下载 ICS 文件",
-    remaining: (days) => `剩余 ${days} 天`,
+    under_day: "不足 1 天",
+    under_minute: "不足 1 分钟",
     remaining_precise: ({ days, hours, minutes }) => {
+      if (!days && !hours && !minutes) return "剩余不足 1 分钟";
       const parts = [];
       if (days > 0) parts.push(`${days} 天`);
       if (days > 0 || hours > 0) parts.push(`${hours} 小时`);
@@ -277,16 +354,34 @@ const translations = {
   },
   en: {
     title: "CCF DDL Tracker",
-    subtitle_zh: "",
-    subtitle_en: "Add and manage your deadlines in one click, and show the nearest days left",
+    logo_hint: "Add and manage your deadlines in one click, and show the nearest days left",
     open: "Open CCFDDL",
     contribute: "Contribute",
     github_repo: "GitHub repository",
-    official_site: "Extension Home",
-    add_section: "Add DDL",
-    add_hint: "Add a title, date, and time",
+    official_site: "Website",
+    add_section: "Add a deadline",
+    add_manual: "Add manually",
+    back: "Back",
+    cancel: "Cancel",
+    close_search: "Close search",
+    filter_label: "Filter deadlines",
+    filter_all: "All",
+    filter_week: "Next 7 days",
+    filter_pending: "TBD",
+    agenda_title: "Deadline calendar",
+    legend_urgent: "Under 24h",
+    legend_week: "1–6 days",
+    legend_upcoming: "7+ days",
+    agenda_hint: "Select a date to see its deadlines.",
+    all_dates: "All dates",
+    empty_hint: "Import a conference or add your own deadline.",
+    empty_week: "No deadlines in the next 7 days",
+    empty_pending: "No dates awaiting confirmation",
+    empty_past: "No past deadlines",
+    empty_day: "No deadlines on this date",
+    no_results: "No matches. Try another conference name or year.",
     title_label: "Title",
-    title_placeholder: "e.g., ACL 2025",
+    title_placeholder: "e.g., Camera-ready submission",
     date_label: "Date",
     choose_date: "Choose date",
     date_hint_ymd: "YYYY/MM/DD",
@@ -298,11 +393,17 @@ const translations = {
     clear_date: "Clear",
     today: "Today",
     time_label: "Time",
-    link_label: "Card Link",
-    link_placeholder: "e.g., https://2025.aclweb.org",
+    link_label: "Link (optional)",
+    link_placeholder: "https://",
     add_button: "Add",
     import_section: "Import CCFDDL",
-    import_hint_short: "Browse conferences and add them fast",
+    import_order: "Conference order",
+    import_total: (count) => `${count} ${count === 1 ? "edition" : "editions"}`,
+    refresh_import: "Refresh conference details and star counts",
+    import_stale: "Some data could not be refreshed. Showing the last available values.",
+    most_starred: "Most starred",
+    due_soon: "Due soon",
+    star_count: (count) => `${count} ${count === 1 ? "star" : "stars"} on CCFDDL`,
     loading: "Loading...",
     popup_loading: "Loading saved deadlines...",
     popup_load_failed: "Could not load local data. Retry; your saved data has not been cleared.",
@@ -310,22 +411,29 @@ const translations = {
     popup_background_unavailable: "The extension background is unavailable. Reload the extension and try again. Saved data will be kept.",
     reload_extension: "Reload extension",
     retry: "Retry",
-    search_label: "Search",
-    search_placeholder: "e.g., ICML / SIGMOD",
-    import_click_hint: "Click the search box to load the latest conferences",
+    search_placeholder: "Search CCFDDL",
     import_empty: "Recommended conferences will appear here",
-    my_section: "My DDLs",
-    context_hint: "Right-click a confirmed date to add it to your calendar",
+    my_section: "My deadlines",
+    context_hint: "Right-click a date in the list to export it.",
     empty_state: "No deadlines yet",
     refresh_button: "Refresh",
-    refresh_official: "Sync latest official deadlines",
+    refresh_official: "Refresh deadlines, conference details, star counts and news",
+    refresh_done: "Refresh complete",
+    news_enabled: "Show conference news",
+    news_title: "Conference news",
+    news_next: "Next headline",
+    news_pause: "Pause headlines",
+    news_resume: "Resume headlines",
     settings_button: "Settings",
     settings_title: "Settings",
     theme_label: "Appearance",
     theme_system: "System",
     theme_light: "Light",
     theme_dark: "Dark",
-    timezone_label: "Display Time Zone",
+    timezone_label: "Time zone",
+    timezone_switch: "Change time zone",
+    timezone_search: "Search cities or time zones",
+    timezone_empty: "No matching time zones",
     timezone_group_featured: "Featured",
     timezone_group_asia_pacific: "Asia-Pacific",
     timezone_group_europe_africa: "Europe / Africa",
@@ -337,10 +445,8 @@ const translations = {
     date_order_label: "Date Order",
     date_order_ymd: "Year / Month / Day",
     date_order_mdy: "Month / Day / Year",
-    countdown_label: "Countdown Display",
-    countdown_precise: "Show hours and minutes",
-    card_info_label: "Conference Tags",
-    card_info_show: "Show conference tags in My DDLs",
+    countdown_precise: "Show hours and minutes in countdowns",
+    card_info_show: "Show conference tags",
     card_info_field_ccf: "CCF rank",
     card_info_field_sub: "CCF category",
     card_info_field_core: "CORE rank",
@@ -349,9 +455,18 @@ const translations = {
     open_site: "Open card link",
     add_item: "Add",
     delete_item: "Delete",
-    remove_conference: "Remove conference",
+    icon_label: "Icon",
+    add_time_stage: "Add another stage",
+    stage_number: (n) => "Stage " + n,
+    stage_placeholder: "Stage name, e.g. First draft",
+    original_stage: "Original deadline",
+    append_stage: "Add stage",
+    remove_card: "Remove",
+    remove_card_hint: (title) => `Remove ${title} and all its stages`,
     remove_stage: "Remove date",
     add_conference: "Add conference",
+    already_added: "Added",
+    reimport: "Reimport conference",
     conference_next: "Next",
     conference_finished: "No upcoming dates",
     conference_tracking: "Updates when announced",
@@ -362,15 +477,17 @@ const translations = {
     stage_rebuttal: "Rebuttal submission",
     stage_decision: "Final decisions",
     conference_round: (round) => `Round ${round}`,
-    conference_dates: (count) => `${count} dates`,
+    conference_dates: (count) => `${count} ${count === 1 ? "date" : "dates"}`,
     conference_expand: (count) => `View ${count} dates`,
     conference_collapse: (count) => `Hide ${count} dates`,
     calendar_menu_title: "Add to Calendar",
     calendar_menu_google: "Add to Google Calendar",
     calendar_menu_apple: "Apple / iCloud Calendar (.ics)",
     calendar_menu_ics: "Download ICS file",
-    remaining: (days) => `${days} days left`,
+    under_day: "<1d",
+    under_minute: "<1m",
     remaining_precise: ({ days, hours, minutes }) => {
+      if (!days && !hours && !minutes) return "Less than a minute left";
       const parts = [];
       if (days > 0) parts.push(`${days}d`);
       if (days > 0 || hours > 0) parts.push(`${hours}h`);
@@ -495,13 +612,15 @@ function getTimeZoneGroupLabel(group) {
   return t(`timezone_group_${group}`, group);
 }
 
-function getTimeZoneDisplayLabel(timeZone) {
-  const option = STANDARD_TIME_ZONE_MAP.get(timeZone);
-  const localizedName =
-    option?.[currentLang] ||
+function getTimeZoneDisplayName(timeZone) {
+  return STANDARD_TIME_ZONE_MAP.get(timeZone)?.[currentLang] ||
     getTimeZoneNamePart(getLocale(), timeZone, "longGeneric") ||
     getTimeZoneNamePart(getLocale(), timeZone, "long") ||
     formatTimeZoneIdentifier(timeZone);
+}
+
+function getTimeZoneDisplayLabel(timeZone) {
+  const localizedName = getTimeZoneDisplayName(timeZone);
   const offset = getTimeZoneOffsetLabel(timeZone);
 
   if (!offset) {
@@ -511,6 +630,16 @@ function getTimeZoneDisplayLabel(timeZone) {
   return currentLang === "en"
     ? `${localizedName} (${offset})`
     : `${localizedName}（${offset}）`;
+}
+
+function syncTimeZoneShortcut() {
+  const name = currentLang === "en"
+    ? currentTimeZone.replaceAll("_", " ")
+    : getTimeZoneDisplayName(currentTimeZone);
+  document.getElementById("zone-name").textContent = name;
+  const label = `${t("timezone_switch")} · ${name}`;
+  zoneShortcut.setAttribute("aria-label", label);
+  zoneShortcut.setAttribute("title", label);
 }
 
 function syncTimeZoneSelect() {
@@ -585,6 +714,7 @@ function applyTranslations() {
   const locale = getLocale();
   document.documentElement.setAttribute("lang", locale);
   timeInput?.setAttribute("lang", locale);
+  syncTimeZoneShortcut();
   syncTimeZoneSelect();
   syncTimeZoneNote();
   syncTimeFormatInputs();
@@ -593,8 +723,9 @@ function applyTranslations() {
   syncCardInfoToggle();
   syncCardInfoFieldInputs();
   datePicker.sync();
-  syncActionButtons();
+  manualEditor.sync();
   globalThis.renderStarSync?.();
+  globalThis.conferenceNews?.sync();
 }
 
 function setLanguage(lang) {
@@ -605,27 +736,24 @@ function setLanguage(lang) {
   loadDeadlines();
 }
 
-function setAddFormExpanded(expanded) {
-  isAddFormExpanded = expanded;
-  addPanel.hidden = !expanded;
-  if (expanded) {
-    setCcfddlDropdownOpen(false);
-    syncTimeZoneNote();
-  } else {
-    datePicker.close();
-  }
-  syncActionButtons();
+function syncViews() {
+  workspace.hidden = isSettingsOpen || isAddFormExpanded;
+  settingsPanel.hidden = !isSettingsOpen;
+  addPanel.hidden = isSettingsOpen || !isAddFormExpanded;
+  tracker.hidden = isAgendaOpen && !wideScreen?.matches;
+  agendaPanel.hidden = !isAgendaOpen && !wideScreen?.matches;
+  agendaToggle.setAttribute("aria-expanded", String(!agendaPanel.hidden));
+  settingsToggle.setAttribute("aria-expanded", String(isSettingsOpen));
+  addActionBtn.setAttribute("aria-expanded", String(isAddFormExpanded));
+  globalThis.conferenceNews?.sync();
 }
 
-function syncActionButtons() {
-  if (addActionBtn) {
-    addActionBtn.classList.toggle("is-active", isAddFormExpanded);
-    addActionBtn.setAttribute("aria-pressed", isAddFormExpanded ? "true" : "false");
-  }
-  if (importActionBtn) {
-    importActionBtn.classList.toggle("is-active", isCcfddlExpanded);
-    importActionBtn.setAttribute("aria-pressed", isCcfddlExpanded ? "true" : "false");
-  }
+function setAddFormExpanded(expanded) {
+  isAddFormExpanded = expanded;
+  setCcfddlExpanded(!expanded);
+  if (expanded) syncTimeZoneNote();
+  else datePicker.close();
+  syncViews();
 }
 
 function normalizeText(value) {
@@ -651,21 +779,14 @@ function getSortedDeadlines(deadlines) {
     });
 }
 
-function daysLeft(datetime) {
+function getCountdownParts(datetime, now = Date.now()) {
   const ts = toTimestamp(datetime);
-  if (ts === null) return null;
-  const diff = ts - Date.now();
-  return Math.max(0, Math.floor(diff / MS_PER_DAY));
-}
+  if (ts === null || ts < now) return null;
 
-function getCountdownParts(datetime) {
-  const ts = toTimestamp(datetime);
-  if (ts === null) return null;
-
-  const diff = Math.max(0, ts - Date.now());
-  const totalMinutes = Math.floor(diff / (60 * 1000));
-  const days = Math.floor(totalMinutes / (24 * 60));
-  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+  const diff = ts - now;
+  const totalMinutes = Math.floor(diff / MS_PER_MINUTE);
+  const days = Math.floor(diff / MS_PER_DAY);
+  const hours = Math.floor(totalMinutes / 60) % 24;
   const minutes = totalMinutes % 60;
 
   return { days, hours, minutes };
@@ -701,7 +822,10 @@ function formatDate(datetime) {
   if (datetime === "TBD") return t("stage_tbd");
   const date = new Date(datetime);
   if (Number.isNaN(date.getTime())) return t("invalid_date", "无效日期");
+  return formatDeadlineTime(date).full;
+}
 
+function formatDeadlineTime(date) {
   const parts = getDateTimeParts(date, true);
   const year = parts.year;
   const month = parts.month;
@@ -710,14 +834,28 @@ function formatDate(datetime) {
     currentDateOrder === "mdy"
       ? `${month}/${day}/${year}`
       : `${year}/${month}/${day}`;
-  const timeZoneLabel = formatTimeZoneAbbreviation(parts.timeZoneName);
-  const timeZoneName = timeZoneLabel ? ` ${timeZoneLabel}` : "";
-  if (currentTimeFormat === "12h") {
-    const period = parts.dayPeriod ? `${parts.dayPeriod} ` : "";
-    return `${dateText} ${period}${parts.hour}:${parts.minute}${timeZoneName}`;
-  }
+  const period = currentTimeFormat === "12h" && parts.dayPeriod ? `${parts.dayPeriod} ` : "";
+  const local = `${dateText} ${period}${parts.hour}:${parts.minute}`;
+  const zone = formatTimeZoneAbbreviation(parts.timeZoneName);
+  return { local, full: zone ? `${local} ${zone}` : local };
+}
 
-  return `${dateText} ${parts.hour}:${parts.minute}${timeZoneName}`;
+function createSummaryDate(item) {
+  const date = getDeadlineDate(item);
+  if (!date) {
+    const status = document.createElement("span");
+    status.textContent = item.datetime === "TBD" ? t("conference_tracking") : t("invalid_date", "无效日期");
+    return status;
+  }
+  // The footer identifies the display zone. Keep the offset at this deadline
+  // available on hover, including when it differs from today's DST offset.
+  const { local, full } = formatDeadlineTime(date);
+  const time = document.createElement("time");
+  time.dateTime = date.toISOString();
+  time.textContent = local;
+  time.title = full;
+  time.setAttribute("aria-label", full);
+  return time;
 }
 
 function getDeadlineDate(item) {
@@ -795,11 +933,15 @@ function escapeIcsText(value) {
     .replace(/;/g, "\\;");
 }
 
+function calendarTitle(item) {
+  return item.manualGroupId ? item.title + " · " + item.manualStageName : item.title;
+}
+
 function getDeadlineIcsFileName(item) {
   const date = getDeadlineDate(item);
   const timeZone = sanitizeTimeZone(currentTimeZone);
   const dateStamp = date ? formatCalendarLocalDate(date, timeZone).replace("T", "-").slice(0, 13) : "deadline";
-  const titlePart = sanitizeFileName(item.title) || "deadline";
+  const titlePart = sanitizeFileName(calendarTitle(item)) || "deadline";
   return `${titlePart}-${dateStamp}.ics`;
 }
 
@@ -809,7 +951,7 @@ function buildDeadlineIcsText(item) {
 
   const end = addMinutes(start, CALENDAR_EVENT_DURATION_MINUTES);
   const normalizedUrl = normalizeConferenceUrl(item.url);
-  const uidBase = sanitizeFileName(item.title).toLowerCase() || "deadline";
+  const uidBase = sanitizeFileName(item.manualStageId || item.title).toLowerCase() || "deadline";
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -820,7 +962,7 @@ function buildDeadlineIcsText(item) {
     `DTSTAMP:${formatCalendarUtcDate(new Date())}`,
     `DTSTART:${formatCalendarUtcDate(start)}`,
     `DTEND:${formatCalendarUtcDate(end)}`,
-    `SUMMARY:${escapeIcsText(item.title)}`,
+    `SUMMARY:${escapeIcsText(calendarTitle(item))}`,
     `DESCRIPTION:${escapeIcsText(getCalendarDescription(item))}`,
   ];
 
@@ -858,7 +1000,7 @@ function buildGoogleCalendarUrl(item) {
   const timeZone = sanitizeTimeZone(currentTimeZone);
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: item.title,
+    text: calendarTitle(item),
     dates: `${formatCalendarLocalDate(start, timeZone)}/${formatCalendarLocalDate(end, timeZone)}`,
     stz: timeZone,
     etz: timeZone,
@@ -1030,21 +1172,23 @@ function buildIsoFromTimeZoneInput(dateValue, timeValue, timeZone) {
 
 function setSettingsOpen(open) {
   isSettingsOpen = open;
-  if (open) syncTimeZoneSelect();
-  if (settingsPanel) {
-    settingsPanel.hidden = !open;
+  if (open) {
+    datePicker.close();
+    setCcfddlDropdownOpen(false);
+    closeDeadlineContextMenu();
+    syncTimeZoneSelect();
+    settingsPanel.scrollTop = 0;
   }
-  if (settingsToggle) {
-    settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
-  }
+  syncViews();
 }
 
 function setTimeFormat(nextFormat) {
   if (nextFormat !== "24h" && nextFormat !== "12h") return;
   currentTimeFormat = nextFormat;
   syncTimeFormatInputs();
+  manualEditor.syncOriginalDate();
   chrome.storage.local.set({ [TIME_FORMAT_STORAGE_KEY]: currentTimeFormat });
-  renderCcfddlList(ccfddlItems);
+  filterCcfddlList();
   loadDeadlines();
 }
 
@@ -1053,8 +1197,9 @@ function setDateOrder(nextOrder) {
   currentDateOrder = nextOrder;
   syncDateOrderInputs();
   datePicker.sync();
+  manualEditor.syncOriginalDate();
   chrome.storage.local.set({ [DATE_ORDER_STORAGE_KEY]: currentDateOrder });
-  renderCcfddlList(ccfddlItems);
+  filterCcfddlList();
   loadDeadlines();
 }
 
@@ -1065,11 +1210,21 @@ function setPreciseCountdown(enabled) {
   loadDeadlines();
 }
 
-function setCardInfo(enabled) {
-  isCardInfoEnabled = Boolean(enabled);
+function applyCardInfo(enabled, fields) {
+  if (enabled === isCardInfoEnabled &&
+      Object.keys(DEFAULT_CARD_INFO_FIELDS).every(key => fields[key] === currentCardInfoFields[key])) return;
+  isCardInfoEnabled = enabled;
+  currentCardInfoFields = fields;
   syncCardInfoToggle();
+  syncCardInfoFieldInputs();
+  if (!isPopupReady) return;
+  render(savedDeadlines);
+  if (isCcfddlDropdownOpen) filterCcfddlList();
+}
+
+function setCardInfo(enabled) {
+  applyCardInfo(Boolean(enabled), currentCardInfoFields);
   chrome.storage.local.set({ [CARD_INFO_STORAGE_KEY]: isCardInfoEnabled });
-  loadDeadlines();
 }
 
 function normalizeCardInfoFields(fields) {
@@ -1082,59 +1237,22 @@ function normalizeCardInfoFields(fields) {
 }
 
 function setCardInfoFields(fields) {
-  currentCardInfoFields = normalizeCardInfoFields(fields);
-  syncCardInfoFieldInputs();
+  applyCardInfo(isCardInfoEnabled, normalizeCardInfoFields(fields));
   chrome.storage.local.set({ [CARD_INFO_FIELDS_STORAGE_KEY]: currentCardInfoFields });
-  loadDeadlines();
 }
 
-function getActivePanelPreference(value) {
-  if (value === "add" || value === "import" || value === "none") return value;
-  return "import";
-}
-
-function getCurrentActivePanel() {
-  if (isAddFormExpanded) return "add";
-  if (isCcfddlExpanded) return "import";
-  return "none";
-}
-
+// The search field is always available on the list. Older "none" and
+// "import" preferences both return to the list without opening search results.
 function saveActivePanelPreference() {
-  chrome.storage.local.set({ [ACTIVE_PANEL_STORAGE_KEY]: getCurrentActivePanel() });
-}
-
-function restoreActivePanelPreference(activePanel) {
-  if (activePanel === "add") {
-    setCcfddlExpanded(false);
-    setAddFormExpanded(true);
-    return;
-  }
-
-  if (activePanel === "none") {
-    setAddFormExpanded(false);
-    setCcfddlExpanded(false);
-    return;
-  }
-
-  setAddFormExpanded(false);
-  setCcfddlExpanded(true);
+  chrome.storage.local.set({ [ACTIVE_PANEL_STORAGE_KEY]: isAddFormExpanded ? "add" : "import" });
 }
 
 function getCurrentAddFormDraft() {
-  return {
-    title: titleInput?.value || "",
-    date: datePicker.value(),
-    time: timeInput?.value || "23:59",
-    url: cardLinkInput?.value || "",
-  };
+  return manualEditor.draft();
 }
 
 function restoreAddFormDraft(draft) {
-  if (!draft || typeof draft !== "object") return;
-  if (titleInput) titleInput.value = typeof draft.title === "string" ? draft.title : "";
-  datePicker.setValue(typeof draft.date === "string" ? draft.date : "");
-  if (timeInput) timeInput.value = typeof draft.time === "string" && draft.time ? draft.time : "23:59";
-  if (cardLinkInput) cardLinkInput.value = typeof draft.url === "string" ? draft.url : "";
+  manualEditor.restore(draft);
 }
 
 function saveAddFormDraft() {
@@ -1147,10 +1265,12 @@ function clearAddFormDraft() {
 
 function setTimeZone(nextTimeZone) {
   currentTimeZone = sanitizeTimeZone(nextTimeZone);
+  syncTimeZoneShortcut();
   syncTimeZoneSelect();
   syncTimeZoneNote();
+  manualEditor.syncOriginalDate();
   chrome.storage.local.set({ [TIMEZONE_STORAGE_KEY]: currentTimeZone });
-  renderCcfddlList(ccfddlItems);
+  if (isCcfddlDropdownOpen) filterCcfddlList();
   loadDeadlines();
 }
 
@@ -1207,11 +1327,14 @@ function getImportSearchText(item) {
     .join(" ");
 }
 
-function renderConferenceBadges(item, className, fields = null) {
-  const badges = getConferenceBadges(item, fields);
+// Search and saved cards share display settings. Keep the full metadata for
+// keyword matching and for backfilling older imports.
+function renderConferenceBadges(item, className) {
+  if (!isCardInfoEnabled) return null;
+  const badges = getConferenceBadges(item, currentCardInfoFields);
   if (badges.length === 0) return null;
 
-  const badgeList = document.createElement("div");
+  const badgeList = document.createElement("span");
   badgeList.className = className;
   badges.forEach((badge) => {
     const badgeEl = document.createElement("span");
@@ -1222,23 +1345,75 @@ function renderConferenceBadges(item, className, fields = null) {
   return badgeList;
 }
 
-function renderCcfddlList(items) {
+function markImported(button) {
+  button.classList.add("is-added");
+  button.textContent = t("already_added");
+  button.setAttribute("title", t("reimport"));
+}
+
+function createImportStars(count) {
+  const stars = document.createElement("span");
+  stars.className = "import-stars";
+  stars.title = t("star_count")(count);
+  stars.setAttribute("role", "img");
+  stars.setAttribute("aria-label", stars.title);
+  stars.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.9 5.9 6.6.9-4.8 4.7 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.7 6.6-.9Z"/></svg>';
+  const value = document.createElement("span");
+  value.textContent = String(count);
+  stars.appendChild(value);
+  return stars;
+}
+
+function syncImportOrder(items, keyword) {
+  importOrder.hidden = !!keyword || !items.some(item =>
+    item.conferenceId && (isLoadingStars || publicStarCounts.has(item.conferenceId))
+  );
+  const popular = !importOrder.hidden && !isLoadingStars && selectedImportOrder === "popular";
+  for (const button of importOrderButtons) {
+    button.disabled = isLoadingStars && button.dataset.order === "popular";
+    button.setAttribute("aria-pressed", String(button.dataset.order === (popular ? "popular" : "deadline")));
+  }
+  return popular;
+}
+
+function renderCcfddlList(items, keyword = "") {
   closeDeadlineContextMenu();
+  cancelImportRender();
+  const expanded = new Set(Array.from(ccfddlList.querySelectorAll(".import-details[open]"), node => node.dataset.conferenceId));
+  const scrolled = ccfddlList.scrollTop > 0;
   ccfddlList.innerHTML = "";
+  const popular = syncImportOrder(items, keyword);
 
   if (items.length === 0) {
+    if (ccfddlItems.length) ccfddlEmpty.textContent = t("no_results");
     ccfddlEmpty.style.display = isCcfddlExpanded && isCcfddlDropdownOpen ? "block" : "none";
     return;
   }
 
+  const cards = getDeadlineCards(items);
+  importTotal.textContent = t("import_total")(cards.length);
+  const countFor = card => publicStarCounts.get(card.conferenceId);
+  if (popular) {
+    // Missing totals follow explicit zeroes. Stable ties keep deadline order.
+    cards.sort((a, b) => (countFor(b) ?? -1) - (countFor(a) ?? -1));
+  } else if (keyword) {
+    const query = normalizeText(keyword);
+    const exact = new Set(cards.filter(card =>
+      normalizeText(card.title) === query || normalizeText(card.title.replace(/\s+\d{4}$/, "")) === query
+    ));
+    cards.sort((a, b) => Number(exact.has(b)) - Number(exact.has(a)));
+  }
+
   ccfddlEmpty.style.display = "none";
-  getDeadlineCards(items).forEach((card) => {
+  const savedStages = new Map(savedDeadlines.map(entry => [entry.conferenceDeadlineId, entry.datetime]));
+  function appendCard(card) {
     const item = card.item;
     const li = document.createElement("li");
     li.className = "import-item";
 
     const header = document.createElement("div");
     header.className = "import-item-header";
+    if (card.conferenceId) header.dataset.conferenceId = card.conferenceId;
 
     const title = document.createElement("span");
     title.className = "import-title";
@@ -1247,40 +1422,91 @@ function renderCcfddlList(items) {
     const addBtn = document.createElement("button");
     addBtn.className = "import-add";
     addBtn.textContent = card.conferenceId ? t("add_conference") : t("add_item", "添加");
-    addBtn.addEventListener("click", () => card.conferenceId ? addImportedConference(card.items) : addImportedDeadline(item));
+    if (card.conferenceId) {
+      // Keep reimport available for changed dates and previously removed stages.
+      if (card.items.every(entry => entry.conferenceDeadlineId && savedStages.get(entry.conferenceDeadlineId) === entry.datetime)) {
+        markImported(addBtn);
+      }
+      addBtn.addEventListener("click", async () => {
+        if (await addImportedConference(card.items)) markImported(addBtn);
+      });
+    } else {
+      addBtn.addEventListener("click", () => addImportedDeadline(item));
+    }
 
-    header.append(title, addBtn);
+    header.appendChild(title);
+    const stars = countFor(card);
+    if (stars !== undefined) header.appendChild(createImportStars(stars));
+    header.appendChild(addBtn);
 
-    const meta = document.createElement("div");
+    const badgeList = renderConferenceBadges(item, "import-badges");
+    const expandable = card.conferenceId && (card.items.length > 1 || item.deadlineRoundLabel);
+    const meta = document.createElement(expandable ? "summary" : "div");
     meta.className = "import-meta";
     if (card.conferenceId) {
       const count = t("conference_dates")(card.items.length);
-      const stage = getDeadlineStageLabel(item, card.items);
+      const stage = getDeadlineStageLabel(item, card.items, true);
       const hasPending = card.items.some((entry) => entry.datetime === "TBD");
       meta.textContent = card.pending
         ? `${card.items.length > 1 ? count : stage} · TBD · ${t("conference_tracking")}`
         : `${stage} · ${formatDate(item.datetime)} · ${count}${hasPending ? " · TBD" : ""}`;
     } else {
       meta.textContent = formatDate(item.datetime);
+      if (item.source === "manual") {
+        meta.append(createAppendButton(item), createCalendarButton(item));
+      }
     }
 
-    const badgeList = renderConferenceBadges(item, "import-badges");
-    if (badgeList) {
-      li.append(header, meta, badgeList);
+    li.appendChild(header);
+    if (badgeList) meta.appendChild(badgeList);
+    if (expandable) {
+      const details = document.createElement("details");
+      details.className = "import-details";
+      details.dataset.conferenceId = card.conferenceId;
+      details.open = expanded.has(card.conferenceId);
+      details.appendChild(meta);
+      for (const entry of card.items) {
+        const row = document.createElement("p");
+        const date = entry.datetime === "TBD" ? "TBD" : formatDate(entry.datetime);
+        row.textContent = `${getDeadlineStageLabel(entry, card.items)} · ${date}`;
+        attachDeadlineContextMenu(row, entry);
+        details.appendChild(row);
+      }
+      li.appendChild(details);
     } else {
-      li.append(header, meta);
+      li.appendChild(meta);
     }
 
     attachDeadlineContextMenu(li, item);
     ccfddlList.appendChild(li);
-  });
+  }
+
+  // Paint the first screen without building hundreds of offscreen controls
+  // for a query the user may still be typing. Preserve depth on refresh.
+  let index = 0;
+  function appendBatch(size) {
+    const end = Math.min(index + size, cards.length);
+    while (index < end) appendCard(cards[index++]);
+    importRenderFrame = index < cards.length && isCcfddlDropdownOpen
+      ? window.requestAnimationFrame(() => appendBatch(32)) : null;
+  }
+  appendBatch(scrolled ? cards.length : 16);
+}
+
+function cancelImportRender() {
+  if (importRenderFrame !== null) window.cancelAnimationFrame(importRenderFrame);
+  importRenderFrame = null;
 }
 
 function setCcfddlDropdownOpen(open) {
   isCcfddlDropdownOpen = open && isCcfddlExpanded;
   ccfddlDropdown.hidden = !isCcfddlDropdownOpen;
+  closeSearch.hidden = !isCcfddlDropdownOpen;
+  refreshImportBtn.hidden = !isCcfddlDropdownOpen;
+  importActionBtn.setAttribute("aria-expanded", String(isCcfddlDropdownOpen));
 
   if (!isCcfddlDropdownOpen) {
+    cancelImportRender();
     ccfddlEmpty.style.display = "none";
     return;
   }
@@ -1296,16 +1522,7 @@ function setCcfddlExpanded(expanded) {
   isCcfddlExpanded = expanded;
   importPanel.hidden = !expanded;
 
-  if (!expanded) {
-    setCcfddlDropdownOpen(false);
-  } else if (ccfddlList.children.length === 0 && isCcfddlDropdownOpen) {
-    ccfddlEmpty.textContent = t("import_empty", "推荐会议会显示在这里");
-    ccfddlEmpty.style.display = "block";
-  } else {
-    ccfddlEmpty.style.display = "none";
-  }
-
-  syncActionButtons();
+  if (!expanded) setCcfddlDropdownOpen(false);
 }
 
 function filterCcfddlList() {
@@ -1315,30 +1532,31 @@ function filterCcfddlList() {
     return;
   }
   const normalizedKeyword = normalizeText(keyword);
-  const filtered = ccfddlItems.filter((item) => {
-    const searchable = getImportSearchText(item).toLowerCase();
-    return (
-      searchable.includes(keyword) ||
-      normalizeText(searchable).includes(normalizedKeyword)
-    );
-  });
-  const matchedEditions = new Set(filtered.map((item) => item.conferenceId).filter(Boolean));
-  renderCcfddlList(ccfddlItems.filter((item) => matchedEditions.has(item.conferenceId) || filtered.includes(item)));
+  // Index each stage once per locale. Match the whole edition if any stage
+  // matches, and keep standalone calendar events distinct.
+  const matches = new Set();
+  for (const item of ccfddlItems) {
+    const key = item.conferenceId || item;
+    if (matches.has(key)) continue;
+    let entry = importSearchIndex.get(item);
+    if (entry?.language !== currentLang) {
+      const text = getImportSearchText(item).toLowerCase();
+      entry = { language: currentLang, text, normalized: normalizeText(text) };
+      importSearchIndex.set(item, entry);
+    }
+    if (entry.text.includes(keyword) || (normalizedKeyword && entry.normalized.includes(normalizedKeyword))) {
+      matches.add(key);
+    }
+  }
+  renderCcfddlList(ccfddlItems.filter(item => matches.has(item.conferenceId || item)), keyword);
 }
 
-async function applyLoadedCcfddlItems(items) {
-  if (items.length === 0) {
-    if (ccfddlItems.length === 0) {
-      ccfddlEmpty.textContent = t("import_empty", "推荐会议会显示在这里");
-      ccfddlEmpty.style.display = isCcfddlExpanded && isCcfddlDropdownOpen ? "block" : "none";
-    }
-    return;
-  }
-
+async function applyLoadedCcfddlItems(items, fromCache = false) {
   ccfddlItems = items;
+  catalogFromCache = fromCache;
   ccfddlEmpty.textContent = t("import_empty", "推荐会议会显示在这里");
   filterCcfddlList();
-  await backfillSavedConferenceTags(items);
+  if (!fromCache) await backfillSavedConferenceTags(items);
 }
 
 function mergeConferenceTags(item, source) {
@@ -1384,6 +1602,7 @@ async function backfillSavedConferenceTags(items) {
     const result = await readLocalStorage({ [STORAGE_KEY]: [] });
     const existing = validateStoredDeadlines(result[STORAGE_KEY]);
     const updated = existing.map((item) => {
+      if (item.source === "manual") return item;
       const source = sources.get(getConferenceTagMatchKey(item));
       return source ? mergeConferenceTags(item, source) : item;
     });
@@ -1476,11 +1695,10 @@ function loadConferenceParser() {
   return loading;
 }
 
-async function fetchConferenceItems(url, parse) {
-  const controller = new AbortController();
+async function fetchConferenceItems(url, parse, controller = new AbortController()) {
   let timeout;
   const request = async () => {
-    const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+    const response = await fetch(url, { cache: "no-store", credentials: "omit", signal: controller.signal });
     if (!response.ok) throw new Error(`Conference source returned HTTP ${response.status}`);
     const items = parse(await response.text());
     if (items.length === 0) throw new Error("Conference source contained no readable deadlines");
@@ -1503,12 +1721,89 @@ async function fetchConferenceItems(url, parse) {
   }
 }
 
-async function fetchCcfddlItems() {
-  await loadConferenceParser();
+function syncRefreshButtons() {
+  const busy = isCcfddlLoading || isLoadingStars || homeRefreshing;
+  refreshImportBtn.disabled = busy;
+  refreshImportBtn.classList.toggle("is-syncing", busy);
+  refreshImportBtn.setAttribute("aria-busy", String(busy));
+  refreshDeadlinesBtn.disabled = busy || !isPopupReady || !!globalThis.isAccountBusy?.();
+  if (busy) refreshImportBtn.classList.remove("is-success");
+}
+
+async function fetchPublicStarCounts() {
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), STAR_COUNT_TIMEOUT_MS);
+  try {
+    // This endpoint also supports signed-in users. Only request public totals.
+    const response = await fetch("https://ccfddl.com/api/bootstrap", {
+      credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+      redirect: "error", signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const { counts } = await response.json();
+    if (!counts || typeof counts !== "object" || Array.isArray(counts)) return null;
+    const totals = new Map(Object.entries(counts).filter(([, count]) => Number.isSafeInteger(count) && count >= 0));
+    if (!totals.size) return null;
+    await globalThis.CcfddlSearchCache?.saveCounts(totals, startedAt);
+    countsStartedAt = startedAt;
+    return totals;
+  } catch {
+    // The complete chronological catalog remains available without stats.
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function loadPublicStarCounts() {
+  if (isLoadingStars || publicStarCounts.size) return;
+  isLoadingStars = true;
+  syncRefreshButtons();
+  const counts = await fetchPublicStarCounts();
+  if (counts) publicStarCounts = counts;
+  isLoadingStars = false;
+  syncRefreshButtons();
+
+  if (!isCcfddlDropdownOpen || !ccfddlItems.length) return;
+  const keyword = ccfddlSearchInput.value.trim();
+  // The catalog can arrive first. Don't move a result the user is already
+  // browsing or about to add when the optional ranking arrives later.
+  if (!keyword && (ccfddlList.scrollTop > 0 || ccfddlList.querySelector("details[open], :focus") || activeContextDeadline)) {
+    selectedImportOrder = "deadline";
+  }
+  if (counts && !keyword && selectedImportOrder === "popular") {
+    filterCcfddlList();
+    return;
+  }
+  // Keep the current result list and keyboard focus while adding late totals.
+  syncImportOrder(ccfddlItems, keyword);
+  for (const header of ccfddlList.querySelectorAll(".import-item-header[data-conference-id]")) {
+    const count = publicStarCounts.get(header.dataset.conferenceId);
+    if (count !== undefined) header.insertBefore(createImportStars(count), header.lastElementChild);
+  }
+}
+
+async function fetchCcfddlItems(allowCalendarFallback = true, pendingCatalog = null) {
+  const startedAt = Date.now();
   try {
     // The legacy GitHub Pages URL redirects through HTTP, outside our HTTPS permissions.
-    return await fetchConferenceItems("https://ccfddl.com/conference/allconf.yml", parseAllConfYaml);
+    const controller = new AbortController();
+    const request = fetchConferenceItems("https://ccfddl.com/conference/allconf.yml", parseAllConfYaml, controller);
+    if (pendingCatalog) {
+      // A check started on popup launch may finish while search is downloading.
+      const shared = await Promise.race([pendingCatalog, request.then(() => null)]);
+      if (shared) {
+        controller.abort();
+        return shared;
+      }
+    }
+    const items = await request;
+    await globalThis.CcfddlSearchCache?.saveCatalog(items, startedAt);
+    return { items, startedAt };
   } catch (error) {
+    // A cached full catalog has edition IDs and metadata the ICS feeds lack.
+    if (!allowCalendarFallback) throw error;
     console.warn("[CCF DDL Tracker] Primary conference source failed; trying calendar feeds:", error);
   }
 
@@ -1528,131 +1823,343 @@ async function fetchCcfddlItems() {
     }
   }
   if (!hasReadableFeed) throw new Error("All conference sources failed");
-  return items;
+  return { items, startedAt };
 }
 
-async function loadCcfddlData() {
-  if (isCcfddlLoading) return;
+function usableCachedCatalog(snapshot) {
+  if (!snapshot?.items?.length) return null;
+  const saved = new Map(savedDeadlines.filter(entry => entry.conferenceDeadlineId)
+    .map(entry => [entry.conferenceDeadlineId, entry.datetime]));
+  // A more recent official update may have changed a date since this snapshot.
+  const conflict = snapshot.items.some(entry => saved.has(entry.conferenceDeadlineId) &&
+    saved.get(entry.conferenceDeadlineId) !== entry.datetime);
+  return conflict ? null : { items: snapshot.items, startedAt: snapshot.catalogStartedAt, fromCache: true };
+}
+
+async function refreshSearchCatalog() {
+  await loadConferenceParser();
+  return { catalog: await fetchCcfddlItems(false) };
+}
+
+async function loadCcfddlData({ withStars = false, refresh = null } = {}) {
+  if (isCcfddlLoading || (refresh && isLoadingStars)) return false;
   isCcfddlLoading = true;
-  ccfddlEmpty.textContent = t("loading", "加载中...");
-  ccfddlEmpty.style.display = isCcfddlExpanded && isCcfddlDropdownOpen ? "block" : "none";
+  syncRefreshButtons();
+  if (!ccfddlItems.length) {
+    ccfddlEmpty.textContent = t("loading");
+    ccfddlEmpty.style.display = isCcfddlExpanded && isCcfddlDropdownOpen ? "block" : "none";
+  }
   try {
-    const items = await fetchCcfddlItems();
+    let catalog;
+    let success = true;
+    if (refresh) {
+      // Home receives the same parsed catalog the worker used for saved
+      // deadlines and stars. A search-only refresh never requests either.
+      const [result, counts, previous] = await Promise.all([
+        refresh === "home" ? refreshSavedDeadlineDates(false) : refreshSearchCatalog().catch(() => null),
+        fetchPublicStarCounts(),
+        !ccfddlItems.length || !publicStarCounts.size ? globalThis.CcfddlSearchCache?.read() : null,
+      ]);
+      // A manual refresh bypasses both caches. Only fall back to a previous
+      // snapshot on failure, keeping its original expiry and ranking.
+      if (counts) publicStarCounts = counts;
+      else if (!publicStarCounts.size && previous?.counts) {
+        publicStarCounts = previous.counts;
+        countsStartedAt = previous.countsStartedAt;
+      }
+      const publicOk = !!(result?.catalog && counts);
+      success = publicOk && result.starsOk !== false && result.localOk !== false;
+      catalog = result?.catalog ?? (ccfddlItems.length
+        ? { items: ccfddlItems, startedAt: catalogStartedAt, fromCache: catalogFromCache }
+        : usableCachedCatalog(previous));
+      importStale.hidden = publicOk || !catalog;
+      if (!catalog) throw new Error("Conference catalog unavailable");
+    } else {
+      const [, cached] = await Promise.all([
+        loadConferenceParser(),
+        withStars ? globalThis.CcfddlSearchCache?.read() : null,
+      ]);
+      importStale.hidden = true;
+      if (cached?.counts?.size) {
+        publicStarCounts = cached.counts;
+        countsStartedAt = cached.countsStartedAt;
+      }
+      if (withStars && isCcfddlDropdownOpen) loadPublicStarCounts();
+      let shared = usableCachedCatalog(cached);
+      let pendingCatalog = null;
+      if (!shared && withStars && deadlineSyncPromise && globalThis.CcfddlSearchCache &&
+          savedDeadlines.some(item => item.source !== "manual")) {
+        // Give a nearly finished official check a chance to avoid a duplicate
+        // download. A stalled service worker must not block the search.
+        pendingCatalog = deadlineSyncPromise.then(() => globalThis.CcfddlSearchCache.read())
+          .then(snapshot => (shared = usableCachedCatalog(snapshot)));
+        let timer;
+        await Promise.race([pendingCatalog, new Promise(resolve => { timer = setTimeout(resolve, 150); })]);
+        clearTimeout(timer);
+      }
+      catalog = shared ?? await fetchCcfddlItems(true, pendingCatalog);
+    }
     const now = Date.now();
-    const parsedItems = mergeCcfddlItems(items)
+    const parsedItems = mergeCcfddlItems(catalog.items)
       .filter((item) => item.datetime === "TBD" || toTimestamp(item.datetime) >= now);
-    await applyLoadedCcfddlItems(parsedItems);
+    catalogStartedAt = catalog.startedAt;
+    if (refresh) {
+      // Refreshing search only updates public results, never saved cards.
+      // The home worker already reconciled saved cards from the full catalog.
+      ccfddlItems = parsedItems;
+      catalogFromCache = !!catalog.fromCache;
+      if (isCcfddlDropdownOpen) filterCcfddlList();
+    } else await applyLoadedCcfddlItems(parsedItems, catalog.fromCache);
+    return success;
   } catch (error) {
     console.error("[CCF DDL Tracker] Could not load conference data:", error);
     if (ccfddlItems.length === 0) {
       ccfddlEmpty.textContent = t("load_failed", "加载失败，请稍后重试");
       ccfddlEmpty.style.display = isCcfddlExpanded && isCcfddlDropdownOpen ? "block" : "none";
     }
+    return false;
   } finally {
     isCcfddlLoading = false;
+    syncRefreshButtons();
   }
+}
+
+// A search in the options tab can remain open across several days.
+function expireSearchData(now = Date.now()) {
+  const cache = globalThis.CcfddlSearchCache;
+  if (!cache || isCcfddlLoading) return false;
+  const countsExpired = countsStartedAt !== null && !cache.isFresh(countsStartedAt, now);
+  const catalogExpired = catalogStartedAt !== null && !cache.isFresh(catalogStartedAt, now);
+  if (countsExpired) {
+    publicStarCounts.clear();
+    countsStartedAt = null;
+  }
+  if (catalogExpired) {
+    ccfddlItems = [];
+    catalogStartedAt = null;
+  }
+  return countsExpired || catalogExpired;
 }
 
 async function openCcfddlDropdown() {
   if (!isCcfddlExpanded) return;
 
   setCcfddlDropdownOpen(true);
+  const now = Date.now();
+  expireSearchData(now);
+  ccfddlItems = ccfddlItems.filter(item => item.datetime === "TBD" || toTimestamp(item.datetime) >= now);
   if (ccfddlItems.length > 0) {
+    if (!isCcfddlLoading && ccfddlItems.some(item => item.conferenceId)) loadPublicStarCounts();
     filterCcfddlList();
     return;
   }
 
   renderCcfddlList([]);
-  await loadCcfddlData();
+  await loadCcfddlData({ withStars: true });
 }
 
-async function toggleAddPanel() {
-  if (isAddFormExpanded) {
-    setAddFormExpanded(false);
-    saveActivePanelPreference();
-    return;
-  }
-
-  setCcfddlExpanded(false);
-  setAddFormExpanded(true);
+function toggleAddPanel() {
+  if (form.inert) return;
+  if (isAddFormExpanded) manualEditor.leaveAppend();
+  setAddFormExpanded(!isAddFormExpanded);
   saveActivePanelPreference();
-  titleInput.focus();
+  (isAddFormExpanded ? titleInput : addActionBtn).focus();
 }
 
-async function toggleImportPanel() {
-  if (isCcfddlExpanded) {
-    setCcfddlExpanded(false);
-    saveActivePanelPreference();
-    return;
-  }
-
-  setAddFormExpanded(false);
-  setCcfddlExpanded(true);
-  saveActivePanelPreference();
+function focusSearch() {
+  ccfddlSearchInput.focus();
+  ccfddlSearchInput.select();
+  if (!isCcfddlDropdownOpen) openCcfddlDropdown();
 }
 
-// Group only explicit edition IDs. Similar titles and manually entered dates
-// must not accidentally become a conference or another year's edition.
-function getDeadlineCards(deadlines, now = Date.now()) {
-  const conferences = new Map();
+// Group only explicit IDs, so unrelated tasks with the same title stay separate.
+function deadlineGroupKey(item) {
+  if (item.source === "manual") return item.manualGroupId ? "manual:" + item.manualGroupId : null;
+  return item.conferenceId;
+}
+
+function getDeadlineCards(deadlines, now = Date.now(), day = "") {
+  const groups = new Map();
   const cards = [];
   for (const item of getSortedDeadlines(deadlines)) {
-    if (!item.conferenceId) {
+    const groupKey = deadlineGroupKey(item);
+    if (!groupKey) {
       cards.push({ item, items: [item] });
       continue;
     }
-    let card = conferences.get(item.conferenceId);
+    let card = groups.get(groupKey);
     if (!card) {
-      card = { conferenceId: item.conferenceId, items: [] };
-      conferences.set(item.conferenceId, card);
+      card = { groupKey, conferenceId: item.conferenceId, manualGroupId: item.manualGroupId, items: [] };
+      groups.set(groupKey, card);
       cards.push(card);
     }
     card.items.push(item);
   }
+  const visible = [];
   for (const card of cards) {
-    card.item = card.items.find((item) => (toTimestamp(item.datetime) ?? -Infinity) >= now)
-      || card.items.find((item) => item.datetime === "TBD")
-      || card.items[card.items.length - 1];
-    card.upcoming = (toTimestamp(card.item.datetime) ?? -Infinity) >= now;
+    // A calendar selection changes the summary, never the edition being edited.
+    const candidates = day
+      ? card.items.filter((entry) => agendaDayKey(toTimestamp(entry.datetime)) === day)
+      : card.items;
+    if (!candidates.length) continue;
+    visible.push(card);
+    card.item = candidates.find((item) => (toTimestamp(item.datetime) ?? -Infinity) >= now)
+      || candidates.find((item) => item.datetime === "TBD")
+      || candidates[candidates.length - 1];
+    const timestamp = toTimestamp(card.item.datetime);
     card.pending = card.item.datetime === "TBD";
+    card.status = card.pending ? "pending" : deadlineStatus((timestamp ?? -Infinity) - now);
+    card.upcoming = !card.pending && card.status !== "past";
     card.title = card.conferenceId
       ? card.items.find((item) => item.conferenceTitle)?.conferenceTitle || card.item.title.replace(/\s+\([^)]*\)$/, "")
       : card.item.title;
   }
   const sortTime = (card) => {
     if (card.pending) return Number.MAX_SAFE_INTEGER;
-    if (card.conferenceId && !card.upcoming) return Infinity;
+    if (!card.upcoming) return Infinity;
     return toTimestamp(card.item.datetime) ?? Infinity;
   };
-  return cards.sort((a, b) => sortTime(a) - sortTime(b));
+  return visible.sort((a, b) => sortTime(a) - sortTime(b));
 }
 
-function getDeadlineStageLabel(item, items = []) {
+function getDeadlineStageLabel(item, items = [], compact = false) {
+  if (item.manualGroupId) return item.manualStageName;
   const parts = (item.conferenceDeadlineId || "").split(":");
   const stage = item.deadlineStage || parts[parts.length - 1];
   const key = { abstract_deadline: "stage_abstract", deadline: "stage_paper", rebuttal_deadline: "stage_rebuttal", decision_deadline: "stage_decision" }[stage];
   const label = key ? t(key) : item.title;
+  if (compact) return label;
   const round = item.deadlineRound ?? Number(parts[parts.length - 2]);
   const rounds = new Set(items.map((entry) => entry.deadlineRound ?? entry.conferenceDeadlineId?.split(":").at(-2)));
   const roundLabel = item.deadlineRoundLabel || (rounds.size > 1 && Number.isInteger(round) ? t("conference_round")(round + 1) : "");
   return roundLabel ? `${label} · ${roundLabel}` : label;
 }
 
-function getRemainingLabel(item) {
-  const parts = getCountdownParts(item.datetime);
-  if (!parts) return "";
-  if (!isPreciseCountdownEnabled) return currentLang === "zh" ? `${parts.days} 天` : `${parts.days}d`;
+function getRemainingLabel(parts) {
+  if (!isPreciseCountdownEnabled) {
+    if (!parts.days) return t("under_day");
+    return currentLang === "zh" ? `${parts.days} 天` : `${parts.days}d`;
+  }
+  if (!parts.days && !parts.hours && !parts.minutes) return t("under_minute");
   const values = currentLang === "zh"
     ? [parts.days ? `${parts.days}天` : "", parts.days || parts.hours ? `${parts.hours}时` : "", `${parts.minutes}分`]
     : [parts.days ? `${parts.days}d` : "", parts.days || parts.hours ? `${parts.hours}h` : "", `${parts.minutes}m`];
   return values.filter(Boolean).join(" ");
 }
 
-function createConferenceCard(card) {
-  const { item, items, conferenceId } = card;
+function createCountdown(card, now) {
+  const countdown = document.createElement("span");
+  if (card.pending) {
+    countdown.className = "conference-pending";
+    countdown.textContent = "TBD";
+  } else if (card.upcoming) {
+    const parts = getCountdownParts(card.item.datetime, now);
+    countdown.className = card.status === "urgent" ? "conference-countdown is-urgent" : "conference-countdown";
+    countdown.textContent = getRemainingLabel(parts);
+    const description = t("remaining_precise")(parts);
+    countdown.setAttribute("role", "timer");
+    countdown.setAttribute("aria-label", description);
+    countdown.setAttribute("title", description);
+  } else if (toTimestamp(card.item.datetime) !== null) {
+    countdown.className = "countdown-finished";
+    countdown.textContent = t("stage_finished");
+  }
+  return countdown;
+}
+
+function deadlineKind(card) {
+  if (!card.upcoming || card.status === "urgent") return card.status;
+  if (!card.conferenceId) return "manual";
+  return card.item.deadlineStage || card.item.conferenceDeadlineId?.split(":").pop() || "deadline";
+}
+
+function createCardElement(card) {
   const li = document.createElement("li");
-  li.className = "item conference-group";
-  li.dataset.conferenceId = conferenceId;
+  li.className = "item is-" + card.status;
+  li.dataset.kind = deadlineKind(card);
+  return li;
+}
+
+function appendStageIcon(li, item) {
+  const icon = document.createElement("span");
+  icon.className = "item-icon";
+  icon.setAttribute("aria-hidden", "true");
+  // The default bookmark is stored without a manualIcon. Keep it, like
+  // every other chosen symbol, when its deadline changes color.
+  if (item.source === "manual") {
+    li.dataset.icon = manualIcons.has(item.manualIcon) ? item.manualIcon : "manual";
+  }
+  icon.innerHTML = deadlineIconSvg(li.dataset.icon || li.dataset.kind);
+  li.appendChild(icon);
+}
+
+function createCalendarButton(entry) {
+  const calendar = document.createElement("button");
+  calendar.type = "button";
+  calendar.className = "stage-calendar";
+  calendar.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="5" width="14" height="12" rx="2"/><path d="M6 3v4m8-4v4M3 9h14m-7 2v4m-2-2h4"/></svg>';
+  calendar.setAttribute("title", t("calendar_menu_title"));
+  calendar.setAttribute("aria-label", `${t("calendar_menu_title")}：${calendarTitle(entry)}`);
+  calendar.addEventListener("click", (event) => {
+    event.stopPropagation?.();
+    const rect = calendar.getBoundingClientRect();
+    openDeadlineContextMenu(entry, { clientX: event.clientX || rect.left, clientY: event.clientY || rect.bottom });
+  });
+  return calendar;
+}
+
+function createAppendButton(item) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "append-stage";
+  button.textContent = t("append_stage");
+  button.setAttribute("title", t("append_stage"));
+  button.setAttribute("aria-label", t("append_stage") + " · " + item.title);
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    manualEditor.startAppend(item);
+  });
+  return button;
+}
+
+// Measure only visible labels. The date keeps its natural width as the popup,
+// language and time format change. Hidden rows need no running animations.
+const stageWidths = globalThis.ResizeObserver && new ResizeObserver(entries => {
+  const widths = entries.map(({ target, contentRect }) => ({
+    label: target,
+    overflow: target.firstElementChild.getBoundingClientRect().width - contentRect.width,
+  }));
+  for (const { label, overflow } of widths) {
+    label.classList.toggle("is-scrolling", overflow > 0.5);
+    if (overflow <= 0.5) {
+      label.removeAttribute("title");
+      continue;
+    }
+    label.title = label.textContent;
+    // Each direction contributes half of the pause at the turning point.
+    const hold = 1.2;
+    const duration = 2 * hold + Math.max(1.5, overflow / 30);
+    label.style.setProperty("--stage-offset", `${-overflow}px`);
+    label.style.setProperty("--stage-duration", `${duration}s`);
+    label.style.setProperty("--stage-hold", `${100 * hold / duration}%`);
+  }
+});
+const visibleStages = stageWidths && new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (isIntersecting && target.isConnected) stageWidths.observe(target);
+    else {
+      stageWidths.unobserve(target);
+      target.classList.remove("is-scrolling");
+    }
+  }
+});
+
+function createGroupedCard(card, now) {
+  const { item, items, conferenceId, manualGroupId, groupKey } = card;
+  const li = createCardElement(card);
+  li.classList.add(manualGroupId ? "manual-group" : "conference-group");
+  if (manualGroupId) li.dataset.manualGroupId = manualGroupId;
+  else li.dataset.conferenceId = conferenceId;
   const header = document.createElement("div");
   header.className = "item-header";
   const title = document.createElement(item.url ? "a" : "span");
@@ -1667,32 +2174,34 @@ function createConferenceCard(card) {
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "delete-btn";
-  remove.textContent = t("remove_conference");
-  remove.setAttribute("aria-label", `${t("remove_conference")} ${card.title}`);
-  remove.addEventListener("click", () => removeConference(conferenceId));
-  header.appendChild(title);
+  remove.textContent = t("remove_card");
+  const removeHint = t("remove_card_hint")(card.title);
+  remove.setAttribute("title", removeHint);
+  remove.setAttribute("aria-label", removeHint);
+  remove.addEventListener("click", () => {
+    if (manualGroupId) sendDeadlineMutation("removeManualGroup", { manualGroupId });
+    else removeConference(conferenceId);
+  });
+  header.append(title, createCountdown(card, now));
   li.appendChild(header);
-  const badges = isCardInfoEnabled ? renderConferenceBadges(item, "item-badges", currentCardInfoFields) : null;
+  const badges = conferenceId ? renderConferenceBadges(item, "item-badges") : null;
 
   const next = document.createElement("div");
   next.className = "conference-next";
   const stage = document.createElement("span");
   stage.className = "conference-next-label";
-  stage.textContent = card.upcoming || card.pending ? getDeadlineStageLabel(item, items) : t("conference_finished");
-  const countdown = document.createElement("span");
-  countdown.className = card.pending ? "conference-pending" : "conference-countdown";
-  countdown.textContent = card.pending ? "TBD" : card.upcoming ? getRemainingLabel(item) : "";
-  const date = document.createElement("div");
+  const stageText = document.createElement("span");
+  stageText.textContent = getDeadlineStageLabel(item, items);
+  stage.appendChild(stageText);
+  visibleStages?.observe(stage);
+  const date = createSummaryDate(item);
   date.className = "conference-next-date";
-  date.textContent = card.pending ? t("conference_tracking") : formatDate(item.datetime);
-  if (card.upcoming) countdown.setAttribute("title", t("remaining_precise")(getCountdownParts(item.datetime)));
-  header.appendChild(countdown);
   next.append(stage, date);
   li.appendChild(next);
 
   const details = document.createElement("details");
   details.className = "conference-details";
-  details.open = expandedConferences.has(conferenceId);
+  details.open = expandedGroups.has(groupKey);
   const summary = document.createElement("summary");
   const updateSummary = () => {
     const label = t(details.open ? "conference_collapse" : "conference_expand")(items.length);
@@ -1700,9 +2209,19 @@ function createConferenceCard(card) {
     summary.setAttribute("title", label);
   };
   updateSummary();
+  li.addEventListener("click", (event) => {
+    // The summary already handles pointer and keyboard activation natively.
+    if (event.defaultPrevented || event.target.closest("a, button, summary")) return;
+    if (document.getSelection()?.isCollapsed === false) return;
+    details.open = !details.open;
+  });
   details.addEventListener("toggle", () => {
-    if (details.open) expandedConferences.add(conferenceId);
-    else expandedConferences.delete(conferenceId);
+    // Reveal the new rows near the bottom without scrolling on a data refresh.
+    if (details.open && !expandedGroups.has(groupKey) && li.isConnected) {
+      li.scrollIntoView({ block: "nearest" });
+    }
+    if (details.open) expandedGroups.add(groupKey);
+    else expandedGroups.delete(groupKey);
     updateSummary();
   });
   const stages = document.createElement("ol");
@@ -1712,41 +2231,37 @@ function createConferenceCard(card) {
     row.className = "conference-stage";
     const isNext = card.upcoming && entry === item;
     if (isNext) row.classList.add("is-next");
+    if (selectedDay && agendaDayKey(toTimestamp(entry.datetime)) === selectedDay) row.classList.add("on-day");
     const heading = document.createElement("div");
     heading.className = "stage-heading";
     const label = document.createElement("span");
     label.className = "stage-label";
     label.textContent = getDeadlineStageLabel(entry, items);
-    const status = document.createElement("span");
-    status.className = "stage-status";
+    heading.appendChild(label);
     const timestamp = toTimestamp(entry.datetime);
-    status.textContent = timestamp !== null && timestamp < Date.now() ? t("stage_finished") : "";
-    if (isNext) row.setAttribute("aria-label", `${t("conference_next")}：${getDeadlineStageLabel(entry, items)}`);
-    heading.append(label, status);
+    const stageStatus = timestamp === null ? "pending" : deadlineStatus(timestamp - now);
+    row.classList.add("is-" + stageStatus);
+    if (stageStatus === "past") {
+      const status = document.createElement("span");
+      status.className = "stage-status";
+      status.textContent = t("stage_finished");
+      heading.appendChild(status);
+    }
+    if (isNext) row.setAttribute("aria-label", `${t("conference_next")}：${label.textContent}`);
     const time = document.createElement("div");
     time.className = "stage-date";
     time.textContent = formatDate(entry.datetime);
     const actions = document.createElement("div");
     actions.className = "stage-actions";
     if (timestamp !== null) {
-      const calendar = document.createElement("button");
-      calendar.type = "button";
-      calendar.className = "stage-calendar";
-      calendar.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="5" width="14" height="12" rx="2"/><path d="M6 3v4m8-4v4M3 9h14m-7 2v4m-2-2h4"/></svg>';
-      calendar.setAttribute("title", t("calendar_menu_title"));
-      calendar.setAttribute("aria-label", `${t("calendar_menu_title")}：${entry.title}`);
-      calendar.addEventListener("click", (event) => {
-        const rect = calendar.getBoundingClientRect();
-        openDeadlineContextMenu(entry, { clientX: event.clientX || rect.left, clientY: event.clientY || rect.bottom });
-      });
-      actions.appendChild(calendar);
+      actions.appendChild(createCalendarButton(entry));
     }
     const hide = document.createElement("button");
     hide.type = "button";
     hide.className = "stage-remove";
     hide.textContent = "×";
     hide.setAttribute("title", t("remove_stage"));
-    hide.setAttribute("aria-label", `${t("remove_stage")}：${entry.title}`);
+    hide.setAttribute("aria-label", `${t("remove_stage")}：${calendarTitle(entry)}`);
     hide.addEventListener("click", () => removeDeadline(entry.originalIndex, entry));
     actions.appendChild(hide);
     row.append(heading, time, actions);
@@ -1756,24 +2271,27 @@ function createConferenceCard(card) {
   const footer = document.createElement("div");
   footer.className = "conference-info";
   if (badges) footer.appendChild(badges);
+  if (manualGroupId) footer.appendChild(createAppendButton(item));
   footer.appendChild(remove);
   details.append(summary, stages, footer);
   li.appendChild(details);
+  appendStageIcon(li, item);
   attachDeadlineContextMenu(li, item);
   return li;
 }
 
 async function addImportedConference(items) {
   if (chrome.runtime.sendMessage) {
-    const added = await sendDeadlineMutation("addMany", { items });
+    const added = await sendDeadlineMutation("addMany", { items, fromSearchCache: catalogFromCache });
     // Reveal a single search hit, especially when TBD sorts below dated cards.
     // Leave multi-result lists open for adding several conferences in a row.
     if (added && ccfddlList.children.length === 1) {
+      ccfddlSearchInput.value = "";
       setCcfddlDropdownOpen(false);
       const saved = Array.from(listEl.children).find((entry) => entry.dataset.conferenceId === items[0].conferenceId);
       saved?.scrollIntoView({ block: "nearest" });
     }
-    return;
+    return added;
   }
   chrome.storage.local.get({ [STORAGE_KEY]: [] }, (result) => {
     const updated = [...result[STORAGE_KEY]];
@@ -1785,7 +2303,7 @@ async function addImportedConference(items) {
 }
 
 function removeConference(conferenceId) {
-  expandedConferences.delete(conferenceId);
+  expandedGroups.delete(conferenceId);
   if (chrome.runtime.sendMessage) {
     sendDeadlineMutation("removeConference", { conferenceId });
     return;
@@ -1795,30 +2313,95 @@ function removeConference(conferenceId) {
   });
 }
 
+function renderAgenda(now = Date.now()) {
+  if (agendaPanel.hidden) return;
+  agenda ??= createAgenda((day, { returnToToday }) => {
+    if (isAgendaOpen && !returnToToday) setAgendaOpen(false);
+    applyFilter("all", day);
+  });
+  agenda.render(savedDeadlines, now, selectedDay);
+}
+
+function setAgendaOpen(open) {
+  isAgendaOpen = open;
+  syncViews();
+  if (open) {
+    setCcfddlDropdownOpen(false);
+    renderAgenda();
+    document.getElementById("close-agenda").focus();
+  } else {
+    agendaToggle.focus();
+  }
+}
+
+function applyFilter(filter, day = "") {
+  activeFilter = filter;
+  selectedDay = day;
+  listEl.scrollTop = 0;
+  render(savedDeadlines);
+}
+
+function groupCardsByFilter(cards) {
+  const groups = { all: cards, week: [], pending: [], past: [] };
+  for (const card of cards) {
+    if (card.pending) groups.pending.push(card);
+    else if (!card.upcoming) groups.past.push(card);
+    else if (card.status === "urgent" || card.status === "week") groups.week.push(card);
+  }
+  return groups;
+}
+
+function syncFilters(groups) {
+  filters.hidden = Boolean(selectedDay);
+  document.getElementById("day-filter").hidden = !selectedDay;
+  if (selectedDay) {
+    const [year, month, day] = selectedDay.split("-");
+    document.getElementById("selected-date").textContent = currentDateOrder === "mdy"
+      ? [month, day, year].join("/") : [year, month, day].join("/");
+    return;
+  }
+  for (const button of filterButtons) {
+    const filter = button.dataset.filter;
+    button.setAttribute("aria-pressed", String(filter === activeFilter));
+    button.querySelector(".filter-count").textContent = groups[filter].length;
+  }
+}
+
 function render(deadlines) {
+  savedDeadlines = deadlines;
   closeDeadlineContextMenu();
+  visibleStages?.disconnect();
+  stageWidths?.disconnect();
   listEl.innerHTML = "";
-  const sorted = getDeadlineCards(deadlines);
-  const visibleGroups = new Set(sorted.map((card) => card.conferenceId));
-  for (const id of expandedConferences) if (!visibleGroups.has(id)) expandedConferences.delete(id);
+  // Use one instant for grouping, reminders and expanded stages at a boundary.
+  const now = Date.now();
+  scheduleAutoRefresh(deadlines, now);
+  renderAgenda(now);
+  const groups = groupCardsByFilter(getDeadlineCards(deadlines, now, selectedDay));
+  syncFilters(groups);
+  const sorted = groups[activeFilter];
+  const visibleGroups = new Set(deadlines.map(deadlineGroupKey));
+  for (const id of expandedGroups) if (!visibleGroups.has(id)) expandedGroups.delete(id);
 
   if (sorted.length === 0) {
     emptyEl.hidden = false;
-    countEl.textContent = "";
+    const filtered = selectedDay || activeFilter !== "all";
+    const message = selectedDay ? "empty_day" : filtered ? "empty_" + activeFilter : "empty_state";
+    document.getElementById("empty-title").textContent = t(message);
+    document.getElementById("empty-hint").hidden = Boolean(filtered);
+    emptyAction.textContent = t(filtered ? "all_dates" : "import_section");
     return;
   }
 
   emptyEl.hidden = true;
-  countEl.textContent = currentLang === "zh" ? `(${sorted.length} 项)` : `(${sorted.length})`;
 
   sorted.forEach((card) => {
-    if (card.conferenceId) {
-      listEl.appendChild(createConferenceCard(card));
+    if (card.groupKey) {
+      listEl.appendChild(createGroupedCard(card, now));
       return;
     }
     const item = card.item;
-    const li = document.createElement("li");
-    li.className = "item";
+    const li = createCardElement(card);
     const hasLink = Boolean(item.url);
 
     if (hasLink) {
@@ -1828,6 +2411,7 @@ function render(deadlines) {
       li.setAttribute("title", t("open_site", "打开会议官网"));
       li.addEventListener("click", () => openDeadlineLink(item.url));
       li.addEventListener("keydown", (event) => {
+        if (event.target !== li) return;
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         openDeadlineLink(item.url);
@@ -1843,48 +2427,35 @@ function render(deadlines) {
 
     const del = document.createElement("button");
     del.className = "delete-btn";
-    del.textContent = t("delete_item", "删除");
+    del.type = "button";
+    del.setAttribute("aria-label", `${t("delete_item")} ${item.title}`);
+    del.setAttribute("title", t("delete_item"));
+    del.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12M8.5 8v6m3-6v6"/></svg>';
     del.addEventListener("click", (event) => {
       event.stopPropagation();
       removeDeadline(item.originalIndex, item);
     });
 
-    header.append(title, del);
+    header.append(title, createCountdown(card, now), del);
 
     const meta = document.createElement("div");
     meta.className = "item-meta";
-
-    const date = document.createElement("span");
-    date.textContent = formatDate(item.datetime);
-
-    const remaining = document.createElement("span");
-    const countdown = getCountdownParts(item.datetime);
-    if (countdown === null) {
-      remaining.textContent = "";
-    } else if (isPreciseCountdownEnabled) {
-      const remainingText = t("remaining_precise", ({ days, hours, minutes }) => {
-        const parts = [];
-        if (days > 0) parts.push(`${days} 天`);
-        if (days > 0 || hours > 0) parts.push(`${hours} 小时`);
-        parts.push(`${minutes} 分钟`);
-        return `剩余 ${parts.join(" ")}`;
-      });
-      remaining.textContent = remainingText(countdown);
-    } else {
-      const remainingDays = countdown.days;
-      const remainingText = t("remaining", (days) => `剩余 ${days} 天`);
-      remaining.textContent = remainingText(remainingDays);
+    if (item.source === "manual") {
+      const actions = document.createElement("span");
+      actions.className = "manual-actions";
+      actions.append(createAppendButton(item), createCalendarButton(item));
+      meta.appendChild(actions);
     }
+    meta.appendChild(createSummaryDate(item));
 
-    meta.append(date, remaining);
-
-    const badgeList = isCardInfoEnabled ? renderConferenceBadges(item, "item-badges", currentCardInfoFields) : null;
+    const badgeList = renderConferenceBadges(item, "item-badges");
     attachDeadlineContextMenu(li, item);
     if (badgeList) {
       li.append(header, badgeList, meta);
     } else {
       li.append(header, meta);
     }
+    appendStageIcon(li, item);
     listEl.appendChild(li);
   });
 }
@@ -1948,13 +2519,16 @@ function loadDeadlines() {
   if (!isPopupReady) return initializePopup();
   if (deadlineLoadPromise) return deadlineLoadPromise;
   listEl.setAttribute("aria-busy", "true");
-  setPopupStatus("loading");
+  // Keep the layout stable while refreshing a list that is already visible.
+  if (!popupStatus.hidden) setPopupStatus("loading");
   deadlineLoadPromise = readLocalStorage({ [STORAGE_KEY]: [] }).then((result) => {
     render(validateStoredDeadlines(result[STORAGE_KEY]));
     setPopupStatus("ready");
   }).catch((error) => {
     console.error("[CCF DDL Tracker] Could not reload deadlines:", error);
     setPopupStatus("error");
+    scheduleAutoRefresh();
+    return false;
   }).finally(() => {
     listEl.setAttribute("aria-busy", "false");
     deadlineLoadPromise = null;
@@ -1962,60 +2536,101 @@ function loadDeadlines() {
   return deadlineLoadPromise;
 }
 
-function animateRefreshButton() {
-  if (!refreshDeadlinesBtn) return;
-  refreshDeadlinesBtn.classList.add("is-spinning");
-  if (refreshButtonAnimationTimer) {
-    clearTimeout(refreshButtonAnimationTimer);
-  }
-  refreshButtonAnimationTimer = window.setTimeout(() => {
-    refreshDeadlinesBtn.classList.remove("is-spinning");
-    refreshButtonAnimationTimer = null;
-  }, 700);
-}
-
 let deadlineSyncPromise = null;
-async function refreshSavedDeadlineDates() {
-  if (!chrome.runtime.sendMessage) return;
-  if (deadlineSyncPromise) return deadlineSyncPromise;
-  deadlineSyncPromise = (async () => {
+async function refreshSavedDeadlineDates(automatic = false) {
+  if (!chrome.runtime.sendMessage) return null;
+  // A full refresh has more work than a startup check. The worker shares
+  // the download even when both messages arrive during the same request.
+  const task = (async () => {
     try {
-      const response = await chrome.runtime.sendMessage({ type: "ccfddl-sync", action: "refreshDeadlines" });
+      const response = await chrome.runtime.sendMessage({
+        type: "ccfddl-sync", action: "refreshDeadlines", automatic, full: !automatic,
+      });
       if (!response?.ok) throw new Error("deadline_sync_failed");
+      if (response.skipped) return response;
       // Read the current store, rather than rendering a potentially stale
       // response after a concurrent add/remove in another popup.
       if (deadlineLoadPromise) await deadlineLoadPromise;
-      await loadDeadlines();
-      // Invalidate recommendations too, so re-adding from an old search result
-      // cannot restore the pre-refresh deadline.
-      ccfddlItems = [];
-      renderCcfddlList([]);
-      if (isCcfddlDropdownOpen) loadCcfddlData();
+      const localOk = await loadDeadlines();
+      return { ...response, localOk };
     } catch (error) {
-      // Keep saved cards and retry on the next refresh without adding UI text.
       console.warn("[CCF DDL Tracker] Could not refresh official deadlines:", error);
+      return null;
     }
-  })().finally(() => { deadlineSyncPromise = null; });
-  return deadlineSyncPromise;
+  })();
+  deadlineSyncPromise = task;
+  try { return await task; }
+  finally { if (deadlineSyncPromise === task) deadlineSyncPromise = null; }
+}
+
+async function refreshHome() {
+  if (homeRefreshing || refreshDeadlinesBtn.disabled) return;
+  homeRefreshing = true;
+  clearTimeout(refreshFeedbackTimer);
+  refreshFeedback.textContent = "";
+  refreshFeedback.hidden = true;
+  refreshDeadlinesBtn.classList.remove("is-success");
+  refreshDeadlinesBtn.classList.add("is-syncing");
+  refreshDeadlinesBtn.setAttribute("aria-busy", "true");
+  syncRefreshButtons();
+  globalThis.renderStarSync?.();
+
+  // Recalculate local reminders immediately, including offline. Wait for
+  // every enabled source before indicating completion or a partial failure.
+  const results = await Promise.allSettled([
+    loadDeadlines(),
+    loadCcfddlData({ refresh: "home" }),
+    globalThis.conferenceNews?.refresh(),
+  ]);
+  const success = results.every(result => result.status === "fulfilled" && result.value !== false);
+  homeRefreshing = false;
+  syncRefreshButtons();
+  globalThis.renderStarSync?.();
+  refreshDeadlinesBtn.classList.remove("is-syncing");
+  refreshDeadlinesBtn.setAttribute("aria-busy", "false");
+  refreshDeadlinesBtn.classList.toggle("is-success", success);
+  refreshFeedback.classList.toggle("visually-hidden", success);
+  refreshFeedback.hidden = false;
+  refreshFeedback.textContent = t(success ? "refresh_done" : "import_stale");
+  refreshFeedbackTimer = setTimeout(() => {
+    refreshDeadlinesBtn.classList.remove("is-success");
+    refreshFeedback.hidden = true;
+  }, success ? 1400 : 5000);
 }
 
 function shouldIgnoreStartupInteraction() {
   return performance.now() - popupOpenedAt < STARTUP_CLICK_GUARD_MS;
 }
 
-function startAutoRefresh() {
-  if (refreshTimer) return;
-  refreshTimer = setInterval(() => {
-    if (!document.hidden) loadDeadlines();
-  }, REFRESH_INTERVAL_MS);
+function scheduleAutoRefresh(deadlines = [], now = Date.now()) {
+  clearTimeout(refreshTimer);
+  if (document.hidden) return;
 
+  // Wake early when a filter count or reminder is about to change.
+  const boundaries = [MS_PER_WEEK, MS_PER_DAY, MS_PER_MINUTE, 0];
+  let next = now + MS_PER_MINUTE;
+  for (const { datetime } of deadlines) {
+    const timestamp = toTimestamp(datetime);
+    if (timestamp === null || timestamp < now) continue;
+    const left = timestamp - now;
+    const boundary = boundaries.find((duration) => left >= duration);
+    next = Math.min(next, timestamp - boundary + 1);
+  }
+  refreshTimer = window.setTimeout(() => {
+    if (!document.hidden) loadDeadlines();
+  }, Math.max(0, next - Date.now()));
+}
+
+function watchPopupVisibility() {
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-      loadDeadlines();
-    }
+    if (document.hidden) clearTimeout(refreshTimer);
+    else loadDeadlines();
   });
 
-  window.addEventListener("focus", loadDeadlines);
+  window.addEventListener("focus", () => {
+    // Replacing a pressed summary/button between pointerdown and click loses the action.
+    if (!listEl.matches(":active")) loadDeadlines();
+  });
 }
 
 function saveDeadlines(deadlines) {
@@ -2029,6 +2644,11 @@ async function sendDeadlineMutation(action, data) {
     const response = await chrome.runtime.sendMessage({ type: "ccfddl-sync", action, ...data });
     if (!response) throw new Error("background_unavailable");
     if (!response?.ok) throw new Error("Could not save deadlines");
+    if (action === "add" || action === "addMany") {
+      activeFilter = "all";
+      selectedDay = "";
+      listEl.scrollTop = 0;
+    }
     render(validateStoredDeadlines(response.deadlines));
     backgroundUnavailable = false;
     setPopupStatus("ready");
@@ -2052,46 +2672,8 @@ function removeDeadline(index, item) {
   });
 }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const title = titleInput.value.trim();
-  const date = datePicker.value();
-  const time = timeInput.value || "23:59";
-  const url = normalizeConferenceUrl(cardLinkInput?.value || "");
-
-  if (!title || !date) return;
-
-  const datetime = buildIsoFromTimeZoneInput(
-    date,
-    time,
-    sanitizeTimeZone(currentTimeZone)
-  );
-  if (!datetime) return;
-
-  if (chrome.runtime.sendMessage) {
-    if (await sendDeadlineMutation("add", { item: { title, datetime, source: "manual", ...(url ? { url } : {}) } })) {
-      form.reset();
-      timeInput.value = "23:59";
-      clearAddFormDraft();
-      setAddFormExpanded(false);
-      saveActivePanelPreference();
-    }
-    return;
-  }
-  chrome.storage.local.get({ [STORAGE_KEY]: [] }, (result) => {
-    const deadline = { title, datetime, source: "manual" };
-    if (url) {
-      deadline.url = url;
-    }
-    const updated = [...result[STORAGE_KEY], deadline];
-    saveDeadlines(updated);
-    form.reset();
-    timeInput.value = "23:59";
-    clearAddFormDraft();
-    setAddFormExpanded(false);
-    saveActivePanelPreference();
-  });
-});
+const manualEditor = createManualEditor();
+form.addEventListener("submit", manualEditor.submit);
 
 langToggle.addEventListener("click", () => {
   const next = currentLang === "zh" ? "en" : "zh";
@@ -2103,7 +2685,7 @@ function initializePopup() {
   if (popupInitialization) return popupInitialization;
   setPopupStatus("loading");
   listEl.setAttribute("aria-busy", "true");
-  const controls = [addActionBtn, importActionBtn, langToggle, settingsToggle];
+  const controls = [addActionBtn, importActionBtn, refreshDeadlinesBtn, langToggle, settingsToggle, zoneShortcut, agendaToggle, ...filterButtons];
   controls.forEach((control) => { control.disabled = true; });
   performance.mark("ccf-popup-initialize");
   performance.mark("ccf-popup-storage-start");
@@ -2121,6 +2703,9 @@ function initializePopup() {
     [CARD_INFO_FIELDS_STORAGE_KEY]: DEFAULT_CARD_INFO_FIELDS,
     [ACTIVE_PANEL_STORAGE_KEY]: "import",
     [ADD_FORM_DRAFT_STORAGE_KEY]: null,
+    conferenceNewsEnabled: true,
+    conferenceNewsCache: null,
+    conferenceNewsRetryAt: 0,
   }).then((result) => {
     performance.mark("ccf-popup-storage-end");
     performance.measure("ccf-popup-storage-read", "ccf-popup-storage-start", "ccf-popup-storage-end");
@@ -2132,18 +2717,19 @@ function initializePopup() {
     isPreciseCountdownEnabled = Boolean(result[PRECISE_COUNTDOWN_STORAGE_KEY]);
     isCardInfoEnabled = Boolean(result[CARD_INFO_STORAGE_KEY]);
     currentCardInfoFields = normalizeCardInfoFields(result[CARD_INFO_FIELDS_STORAGE_KEY]);
-    const activePanel = getActivePanelPreference(result[ACTIVE_PANEL_STORAGE_KEY]);
+    const restoreForm = result[ACTIVE_PANEL_STORAGE_KEY] === "add";
     applyTranslations();
     restoreAddFormDraft(result[ADD_FORM_DRAFT_STORAGE_KEY]);
-    restoreActivePanelPreference(activePanel);
+    setAddFormExpanded(restoreForm);
     setSettingsOpen(false);
     renderCcfddlList(ccfddlItems);
     render(deadlines);
     isPopupReady = true;
     setPopupStatus("ready");
-    startAutoRefresh();
+    watchPopupVisibility();
     // Paint local cards first; public catalog sync never blocks startup.
-    refreshSavedDeadlineDates();
+    refreshSavedDeadlineDates(true);
+    globalThis.conferenceNews?.init(result);
     performance.mark("ccf-popup-ready");
     performance.measure("ccf-popup-initialization", "ccf-popup-initialize", "ccf-popup-ready");
     // Record the first available frame without making readiness depend on it.
@@ -2170,18 +2756,37 @@ popupRetryBtn.addEventListener("click", () => {
   loadDeadlines();
 });
 
-addActionBtn.addEventListener("click", () => {
-  setSettingsOpen(false);
-  toggleAddPanel().catch(() => {});
+addActionBtn.addEventListener("click", toggleAddPanel);
+document.getElementById("cancel-add").addEventListener("click", toggleAddPanel);
+document.getElementById("back-add").addEventListener("click", toggleAddPanel);
+importActionBtn.addEventListener("click", focusSearch);
+closeSearch.addEventListener("click", () => {
+  ccfddlSearchInput.value = "";
+  setCcfddlDropdownOpen(false);
+  importActionBtn.focus();
 });
-importActionBtn.addEventListener("click", () => {
-  if (shouldIgnoreStartupInteraction()) return;
+settingsToggle.addEventListener("click", () => setSettingsOpen(!isSettingsOpen));
+document.getElementById("close-settings").addEventListener("click", () => {
   setSettingsOpen(false);
-  toggleImportPanel().catch(() => {});
+  settingsToggle.focus();
 });
-settingsToggle.addEventListener("click", (event) => {
-  event.stopPropagation();
-  setSettingsOpen(!isSettingsOpen);
+agendaToggle.addEventListener("click", () => setAgendaOpen(true));
+document.getElementById("close-agenda").addEventListener("click", () => setAgendaOpen(false));
+wideScreen?.addEventListener("change", () => {
+  isAgendaOpen = false;
+  syncViews();
+  renderAgenda();
+});
+for (const button of filterButtons) {
+  button.addEventListener("click", () => applyFilter(button.dataset.filter));
+}
+clearDay.addEventListener("click", () => {
+  applyFilter("all");
+  filterButtons[0].focus();
+});
+emptyAction.addEventListener("click", () => {
+  if (selectedDay || activeFilter !== "all") applyFilter("all");
+  else focusSearch();
 });
 timeFormatInputs.forEach((input) => {
   input.addEventListener("change", () => {
@@ -2200,6 +2805,17 @@ preciseCountdownToggle?.addEventListener("change", () => {
 });
 cardInfoToggle?.addEventListener("change", () => {
   setCardInfo(cardInfoToggle.checked);
+});
+// An options tab and the toolbar popup can both be open.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  const toggle = changes[CARD_INFO_STORAGE_KEY];
+  const fields = changes[CARD_INFO_FIELDS_STORAGE_KEY];
+  if (!toggle && !fields) return;
+  applyCardInfo(
+    toggle ? Boolean(toggle.newValue ?? true) : isCardInfoEnabled,
+    fields ? normalizeCardInfoFields(fields.newValue) : currentCardInfoFields,
+  );
 });
 cardInfoFieldInputs.forEach((input) => {
   input.addEventListener("change", () => {
@@ -2220,41 +2836,74 @@ contextMenuButtons.forEach((button) => {
     handleDeadlineContextAction(button.dataset.contextAction);
   });
 });
+importOrderButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (selectedImportOrder === button.dataset.order) return;
+    selectedImportOrder = button.dataset.order;
+    ccfddlList.scrollTop = 0;
+    filterCcfddlList();
+  });
+});
 ccfddlSearchInput.addEventListener("focus", () => {
-  if (shouldIgnoreStartupInteraction()) return;
+  if (isCcfddlDropdownOpen || shouldIgnoreStartupInteraction()) return;
   openCcfddlDropdown().catch(() => {});
 });
 ccfddlSearchInput.addEventListener("click", () => {
-  if (shouldIgnoreStartupInteraction()) return;
+  // Ignore automatic focus on startup, but accept an explicit first click.
+  if (isCcfddlDropdownOpen || !isPopupReady) return;
   openCcfddlDropdown().catch(() => {});
 });
-ccfddlSearchInput.addEventListener("input", filterCcfddlList);
-refreshDeadlinesBtn.addEventListener("click", () => {
-  animateRefreshButton();
-  loadDeadlines();
-  refreshSavedDeadlineDates();
+ccfddlSearchInput.addEventListener("input", () => {
+  ccfddlList.scrollTop = 0;
+  if (!isCcfddlDropdownOpen || expireSearchData()) openCcfddlDropdown();
+  else filterCcfddlList();
 });
+ccfddlSearchInput.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    if (!isCcfddlDropdownOpen) openCcfddlDropdown();
+    ccfddlList.querySelector(".import-add")?.focus();
+  }
+});
+refreshImportBtn.addEventListener("click", async () => {
+  if (refreshImportBtn.disabled) return;
+  clearTimeout(searchFeedbackTimer);
+  if (await loadCcfddlData({ refresh: "search" })) {
+    refreshImportBtn.classList.add("is-success");
+    searchFeedbackTimer = setTimeout(() => refreshImportBtn.classList.remove("is-success"), 1400);
+  }
+});
+refreshDeadlinesBtn.addEventListener("click", refreshHome);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    closeDeadlineContextMenu();
+  if (event.defaultPrevented) return;
+  if (event.key === "/" && !event.ctrlKey && !event.altKey && !event.metaKey
+    && !workspace.hidden && !tracker.hidden && isPopupReady && !event.target.matches("input, textarea, select")) {
+    event.preventDefault();
+    focusSearch();
+    return;
   }
-});
-document.addEventListener("pointerdown", (event) => {
-  if (activeContextDeadline && !deadlineContextMenu?.contains(event.target)) {
-    closeDeadlineContextMenu();
-  }
-  if (
-    isSettingsOpen &&
-    !settingsPanel?.contains(event.target) &&
-    !settingsToggle?.contains(event.target)
-  ) {
+  if (event.key !== "Escape") return;
+  if (activeContextDeadline) closeDeadlineContextMenu();
+  else if (isCcfddlDropdownOpen) {
+    setCcfddlDropdownOpen(false);
+    importActionBtn.focus();
+  } else if (isSettingsOpen) {
     setSettingsOpen(false);
-  }
-  if (!isCcfddlDropdownOpen) return;
-  if (importPanel.hidden) return;
-  if (importPanel.contains(event.target)) return;
-  setCcfddlDropdownOpen(false);
+    settingsToggle.focus();
+  } else if (isAddFormExpanded) toggleAddPanel();
+  else if (isAgendaOpen) setAgendaOpen(false);
+  else if (selectedDay) applyFilter("all");
+  else return;
+  event.preventDefault();
 });
+function dismissOutside(event) {
+  if (activeContextDeadline && !deadlineContextMenu.contains(event.target)) closeDeadlineContextMenu();
+  if (isCcfddlDropdownOpen && !importPanel.contains(event.target) && !deadlineContextMenu.contains(event.target)) {
+    setCcfddlDropdownOpen(false);
+  }
+}
+document.addEventListener("pointerdown", dismissOutside);
+document.addEventListener("focusin", dismissOutside);
 window.addEventListener("blur", closeDeadlineContextMenu);
 
 // Do not wait for requestAnimationFrame: a still-hidden popup may not receive

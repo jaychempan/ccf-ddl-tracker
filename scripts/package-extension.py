@@ -18,6 +18,7 @@ names = {path.relative_to(SOURCE).as_posix() for path in files}
 required = {"manifest.json", manifest["background"]["service_worker"],
             manifest["action"]["default_popup"], manifest["options_page"]}
 required.update(manifest["icons"].values())
+required.update(manifest["action"]["default_icon"].values())
 for content_script in manifest.get("content_scripts", []):
     required.update(content_script.get("js", []))
     required.update(content_script.get("css", []))

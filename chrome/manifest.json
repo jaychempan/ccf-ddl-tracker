@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "CCF DDL Tracker",
-  "description": "Track your upcoming CCF deadlines and see days remaining on the badge.",
-  "version": "2.8.0",
+  "description": "Track conference deadlines and personal milestones in Chrome. See days left on the toolbar and plan submissions on a calendar.",
+  "version": "3.0.0",
   "permissions": ["storage", "alarms"],
   "host_permissions": ["https://ccfddl.com/*", "https://ccfddl.github.io/*"],
   "options_page": "popup.html",
@@ -10,6 +10,9 @@
     "default_title": "CCF DDL Tracker",
     "default_popup": "popup.html",
     "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
   },
@@ -18,6 +21,9 @@
     "type": "module"
   },
   "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
   "content_scripts": [

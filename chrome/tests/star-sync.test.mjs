@@ -1,5 +1,6 @@
 // Run with: node chrome/tests/star-sync.test.mjs
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 const source = await readFile(new URL("../star-sync.js", import.meta.url), "utf8");
@@ -33,7 +34,7 @@ const catalog = `- title: CVPR
     - deadline: TBD
     timezone: UTC+0
 `;
-function harness(data = {}) {
+function harness(data = {}, { starPeriod } = {}) {
   const stored = { deadlines: [], starSync: { enabled: true }, ...copy(data) };
   const remote = { user: { login: "alice" }, starred: ["cvpr99", "acl99"] };
   const calls = [];
@@ -70,7 +71,12 @@ function harness(data = {}) {
         },
       },
       runtime: { onMessage: { addListener(fn) { state.listener = fn; } }, id: "test", getURL: (p) => `chrome-extension://test/${p}` },
-      alarms: { get: async () => null, create: async (name, options) => { state.alarms.push({ name, options }); }, clear: async () => {}, onAlarm: { addListener(fn) { state.onAlarm = fn; } } },
+      alarms: {
+        get: async (name) => name === "ccfddl-star-sync" && starPeriod ? { periodInMinutes: starPeriod } : null,
+        create: async (name, options) => { state.alarms.push({ name, options: copy(options) }); },
+        clear: async (name) => { state.clearedAlarm = name; },
+        onAlarm: { addListener(fn) { state.onAlarm = fn; } },
+      },
     },
   });
   vm.runInContext(parser, context);
@@ -211,6 +217,53 @@ assert.equal(signedOut.state.navigation[0].action, "update", "expired sessions o
 assert.equal(signedOut.stored.starSync.status, "sign_in");
 console.log("Star sync: parser, merge, deletion, offline retry, restart, account guard, invalid catalog, opt-in, concurrency and sender checks passed");
 
+{
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  const alarm = "ccfddl-star-sync";
+  const auto = { action: "sync", automatic: true };
+  const dates = { action: "refreshDeadlines", automatic: true };
+  let now = Date.now();
+  class Clock extends Date { static now() { return now; } }
+  const upgraded = harness({ starSync: { enabled: true, account: "alice", lastSyncedAt: now } }, { starPeriod: 1 });
+  upgraded.context.Date = Clock;
+  await tick();
+  assert.deepEqual(upgraded.alarms.filter(({ name }) => name === alarm), [{ name: alarm, options: { periodInMinutes: 15 } }]);
+  await upgraded.api.handle(auto);
+  assert.equal(upgraded.calls.length, 0, "upgrades respect the last successful sync");
+  now += 15 * 60000;
+  upgraded.state.onAlarm({ name: alarm });
+  await upgraded.api.handle(auto);
+  assert.equal(upgraded.calls.filter((message) => message.action === "catalog").length, 1, "popup and alarm share a pull");
+  await upgraded.api.handle({ action: "add", item: parsed[0] });
+  await tick();
+  assert.ok(upgraded.remote.starred.includes("cvpr98"), "new edits bypass the interval");
+  upgraded.state.fail = true;
+  now += 15 * 60000;
+  await upgraded.api.handle(auto);
+  assert.equal(upgraded.stored.starSync.status, "retry");
+  await assert.rejects(upgraded.api.handle(dates));
+  const resumed = harness(upgraded.stored, { starPeriod: 15 });
+  resumed.context.Date = Clock;
+  now += 15 * 60000 - 1;
+  resumed.state.onAlarm({ name: alarm });
+  await resumed.api.handle(auto);
+  assert.equal(resumed.calls.length, 0, "failed pull is throttled across worker restarts");
+  assert.ok(!resumed.alarms.some(({ name }) => name === alarm), "startup preserves a valid alarm");
+  await Promise.all([resumed.api.handle(auto), resumed.api.handle({ action: "sync" })]);
+  assert.equal(resumed.calls.filter((message) => message.action === "catalog").length, 1, "manual pull wins over a skipped check");
+  assert.equal((await resumed.api.handle(dates)).skipped, true);
+  assert.equal(resumed.fetches.length, 0, "offline date check is throttled across worker restarts");
+  resumed.state.onAlarm({ name: "ccfddl-deadline-sync" });
+  await tick();
+  assert.equal(resumed.fetches.length, 1, "the six-hour alarm runs independently of popup checks");
+  const disabled = harness({ starSync: { enabled: false }, deadlines: [{ ...manual, source: "manual" }] }, { starPeriod: 1 });
+  await disabled.api.handle(dates);
+  assert.equal(disabled.state.clearedAlarm, alarm);
+  assert.equal(disabled.fetches.length, 0);
+  assert.equal(disabled.stored.lastDeadlineCheckAt, undefined, "manual-only lists consume no check interval");
+}
+console.log("Sync intervals: legacy alarm migration, worker restart, offline throttling and manual overrides passed");
+
 // Public deadline refresh works without website tabs, login or star opt-in.
 const publicSync = harness({ starSync: { enabled: false }, deadlines: [parsed[1], parsed[2], manual] });
 publicSync.state.tabs = false;
@@ -263,10 +316,57 @@ await Promise.all([firstRefresh, secondRefresh]);
 assert.equal(publicRace.state.fetches.length, 1, "concurrent refreshes share a request");
 assert.deepEqual(publicRace.stored.deadlines, [parsed[2], manual], "late catalog cannot restore deleted stages or lose new cards");
 
+{
+  const full = { action: "refreshDeadlines", automatic: false, full: true };
+  const home = harness({
+    deadlines: [{ ...parsed[1], place: "Old city" }, { ...manual, source: "manual" }],
+    starSync: { enabled: true, account: "alice", lastAttemptAt: Date.now() },
+  });
+  let resume;
+  home.state.fetchHold = new Promise(resolve => { resume = resolve; });
+  const startup = home.api.handle({ action: "refreshDeadlines", automatic: true });
+  await new Promise(resolve => setImmediate(resolve));
+  const click = home.api.handle(full);
+  const repeated = home.api.handle(full);
+  resume();
+  const [first, result, second] = await Promise.all([startup, click, repeated]);
+  assert.ok(!first.catalog, "background checks do not transfer the catalog to the popup");
+  assert.equal(result.starsOk, true);
+  assert.deepEqual(copy(result.catalog.items), parsed);
+  assert.equal(second.catalog.startedAt, result.catalog.startedAt);
+  assert.equal(home.fetches.length, 1, "startup, home, search and private sync share one public download");
+  assert.equal(home.calls.filter(call => call.action === "catalog").length, 0);
+  assert.equal(home.calls.filter(call => call.action === "bootstrap").length, 2, "only one signed sync");
+  assert.equal(home.stored.starSync.status, "synced");
+  assert.equal(home.stored.deadlines[0].place, "Example city");
+  assert.ok(home.stored.deadlines.some(item => item.conferenceId === "acl99"), "manual refresh bypasses the star interval");
+  assert.ok(home.stored.deadlines.some(item => item.source === "manual"));
+  const before = home.calls.length;
+  await home.api.handle({ action: "enrich", items: [parsed[1]] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(home.calls.length, before, "backfilling public metadata never initiates private sync");
+  assert.equal(home.stored.starSync.status, "synced");
+  home.state.tabs = false;
+  const partial = await home.api.handle(full);
+  assert.equal(partial.starsOk, false, "an unavailable signed-in tab reports partial failure");
+  assert.deepEqual(copy(partial.catalog.items), parsed);
+  assert.equal(home.stored.starSync.status, "open_website");
+  home.state.tabs = true;
+  home.state.httpOk = false;
+  const retry = await home.api.handle(full);
+  assert.equal(retry.catalog, null, "signed website data never populates the anonymous cache");
+  assert.equal(retry.starsOk, true, "public network failure does not suppress website sync");
+  assert.equal(home.stored.starSync.status, "synced");
+}
+console.log("Home refresh: shared public catalog, private sync isolation and partial failures passed");
+
 const reimport = harness({ starSync: { enabled: false }, deadlines: [{ ...parsed[2], datetime: "2099-10-01T00:00:00Z" }] });
 await reimport.api.handle({ action: "addMany", items: [parsed[2]] });
 assert.equal(reimport.stored.deadlines.length, 1);
 assert.equal(reimport.stored.deadlines[0].datetime, parsed[2].datetime, "reimport updates an existing card's old deadline");
+await reimport.api.handle({ action: "addMany", fromSearchCache: true,
+  items: [{ ...parsed[2], datetime: "2099-10-01T00:00:00Z" }] });
+assert.equal(reimport.stored.deadlines[0].datetime, parsed[2].datetime, "a cached search cannot roll back a newer saved date");
 const ics = { source: "ccfddl", title: parsed[2].title, datetime: parsed[2].datetime };
 await reimport.api.handle({ action: "add", item: ics });
 assert.equal(reimport.stored.deadlines.length, 1, "ICS fallback does not duplicate a previously linked stage");
@@ -373,3 +473,78 @@ await starred.api.handle({ action: "disconnect" });
 await starred.api.handle({ action: "refreshDeadlines" });
 assert.deepEqual(starred.stored.deadlines, [announced[1]], "disconnect keeps local stage exclusions");
 console.log("TBD tracking: validated imports, automatic publication, additional rounds, deletions and star sync passed");
+
+// All of these entries deliberately share a conference's title, URL and instant.
+const single = { ...privateCopy, manualIcon: "book", url: parsed[2].url };
+const manualGroupId = randomUUID();
+const stage = (manualStageName) => ({ ...single, manualGroupId, manualStageId: randomUUID(), manualStageName });
+const draft = stage("初稿"), final = stage("定稿"), extra = stage("补充");
+const other = { ...draft, manualGroupId: randomUUID() };
+const group = harness({ starSync: { enabled: false } });
+const sendFromPopup = (message) => new Promise(resolve => {
+  const sender = { id: "test", url: "chrome-extension://test/popup.html" };
+  assert.equal(group.state.listener({ type: "ccfddl-sync", ...message }, sender, response => resolve(copy(response))), true);
+});
+const addGroup = { action: "addMany", items: [draft, final] };
+const append = { action: "addMany", items: [extra], appendManualGroupId: manualGroupId };
+await group.api.handle(addGroup);
+await group.api.handle(addGroup);
+assert.deepEqual(await sendFromPopup(append), { ok: true, deadlines: [draft, final, extra] });
+await group.api.handle(append);
+await assert.rejects(group.api.handle({ ...append, items: [other] }), /invalid_manual_group/);
+await group.api.handle({ action: "addMany", items: [other] });
+await group.api.handle({ action: "add", item: single });
+await group.api.handle({ action: "add", item: single });
+assert.deepEqual(group.stored.deadlines, [draft, final, extra, other, single], "only identical stages and duplicate singles collapse");
+await group.api.handle({ action: "refreshDeadlines" });
+assert.equal(group.fetches.length, 0, "manual dates alone need no public catalog");
+await group.api.handle({ action: "add", item: parsed[2] });
+await group.api.handle({ action: "enrich", items: [draft, single].map(item => ({ ...item, sub: "AI", rank: { ccf: "A" } })) });
+await group.api.handle({ action: "refreshDeadlines" });
+assert.deepEqual(group.stored.deadlines, [draft, final, extra, other, single, parsed[2]], "matching conference data never enriches manual dates");
+await group.api.handle({ action: "remove", item: draft });
+await group.api.handle({ action: "remove", item: draft });
+assert.deepEqual(group.stored.deadlines, [final, extra, other, single, parsed[2]], "a repeated stage deletion leaves other dates intact");
+await assert.rejects(group.api.handle({ action: "removeManualGroup" }));
+const removed = sendFromPopup({ action: "removeManualGroup", manualGroupId });
+const staleAppend = sendFromPopup(append);
+assert.deepEqual(await removed, { ok: true, deadlines: [other, single, parsed[2]] });
+assert.deepEqual(await staleAppend, { ok: false }, "a queued append cannot recreate a deleted group");
+assert.deepEqual(group.stored.deadlines, [other, single, parsed[2]]);
+await group.api.handle({ action: "remove", item: single });
+assert.deepEqual(group.stored.deadlines, [other, parsed[2]], "removing a single does not remove a matching manual stage");
+assert.deepEqual(group.stored.starSync.excluded, []);
+
+const upgrade = { ...addGroup, replaceManual: single };
+const converting = harness({ starSync: { enabled: false }, deadlines: [single, parsed[2]] });
+for (const invalid of [
+  { ...upgrade, items: [draft, { ...final, manualStageId: "" }] },
+  { ...upgrade, items: [draft, { ...final, conferenceId: "cvpr99" }] },
+  { ...upgrade, items: [draft, other] },
+  { ...upgrade, items: [draft, final].map(item => ({ ...item, datetime: "2099-01-01T00:00:00Z" })) },
+  { ...upgrade, replaceManual: { ...single, url: "https://old.example/" } },
+  { ...upgrade, replaceManual: { ...single, manualIcon: "clock" } },
+  { ...upgrade, replaceManual: parsed[2] },
+]) {
+  await assert.rejects(converting.api.handle(invalid));
+  assert.deepEqual(converting.stored.deadlines, [single, parsed[2]], "invalid or stale conversions are atomic");
+}
+const competing = { ...upgrade, items: [other, { ...final, manualGroupId: other.manualGroupId }] };
+const conversions = await Promise.allSettled([converting.api.handle(upgrade), converting.api.handle(competing)]);
+assert.deepEqual(conversions.map(result => result.status), ["fulfilled", "rejected"]);
+assert.deepEqual(converting.stored.deadlines, [parsed[2], draft, final]);
+await converting.api.handle({ action: "add", item: single });
+await converting.api.handle(upgrade);
+assert.deepEqual(converting.stored.deadlines, [parsed[2], draft, final, single], "a conversion retry cannot delete a re-added single");
+
+const privateSync = harness({ deadlines: [single] });
+await privateSync.settle();
+await privateSync.api.handle(upgrade);
+await privateSync.settle();
+assert.deepEqual(privateSync.stored.deadlines, [parsed[1], parsed[2], pending, draft, final]);
+await privateSync.api.handle({ action: "removeManualGroup", manualGroupId });
+await privateSync.settle();
+assert.deepEqual(privateSync.stored.deadlines, [parsed[1], parsed[2], pending]);
+assert.ok(!privateSync.calls.some(call => call.action === "star"), "manual groups never change website stars");
+assert.ok(!JSON.stringify(privateSync.calls).includes(manualGroupId), "manual metadata stays local");
+console.log("Manual groups: stage identity, deletion, atomic conversions, retries and conference isolation passed");

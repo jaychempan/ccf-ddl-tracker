@@ -1,6 +1,8 @@
 # CCF DDL Tracker (Chrome Extension)
 
-当前源码版本为 **v2.8**（manifest：`2.8.0`），支持免登录追踪截止时间待定的会议。已有已解压安装请重新加载原安装项以保留本地数据。商店安装包需单独提交审核。/ This source checkout is **v2.8** (manifest: `2.8.0`), with support for tracking TBD conferences without signing in. Reload the existing unpacked installation to retain local data. Web Store distribution requires a separate submission and review.
+当前扩展版本为 **v3.0**，`manifest.json` 中的版本号为 `3.0.0`。已加载仓库 `chrome/` 目录的用户可直接重新加载原安装项，保留本地数据。商店版本需单独提交审核。
+
+The extension is **v3.0** with manifest version `3.0.0`. If you already load the repository’s `chrome/` directory, reload the existing installation to keep your local data. Web Store releases require separate review.
 
 ## 使用方法 / Usage
 
@@ -13,46 +15,64 @@ Edge 用户可在 `edge://extensions/` 按相同步骤加载。从 v2.4 起，�
 
 ## 功能说明 / Features
 
-- **当前版本**：扩展版本已更新为 `v2.8`，弹窗右上角会显示版本标记。/ The extension is now `v2.8`, and the popup header shows the current version.
-- **添加 DDL**：填写标题、日期、时间，点击“添加”。/ Add title/date/time and click “Add”.
-- **简约会议卡片**：按届次合并日期，默认显示最近节点，展开后查看阶段和轮次；手动条目单独显示。/ One card per edition shows its next deadline; expand stages and rounds. Manual entries remain separate.
-- **会议标签**：展开后的会议卡片默认显示已有的 CCF 等级和分类，可在设置 → 会议标签中开关显示或选择 CORE、TH-CPL、地点。此前关闭显示的选择会保留。旧条目缺少标签时，点击导入区搜索框加载推荐会议，会补全标题与截止时间唯一匹配的条目。/ Expanded conference cards show available CCF rank and category tags by default. Settings → Conference Tags controls visibility and optional CORE, TH-CPL, and place fields; saved opt-outs are preserved. Loading recommendations via the import search field fills missing tags only for unique title-and-deadline matches.
-- **徽标提示**：工具栏图标显示最近一个 DDL 的剩余天数；增删改后立即更新，并在天数变化或到期时安排下一次更新，没有已确定日期的未来 DDL 时不安排角标更新。/ The badge shows the nearest days left, updates immediately when deadlines change, and schedules its next update when the day count changes or the deadline expires. Only confirmed upcoming dates trigger badge alarms.
-- **移除条目**：展开会议后可移除单个节点或整届会议。开启同步时，移除整届或最后一个已保存节点会取消网站收藏。/ Expand a conference to remove one stage or the entire edition. With sync enabled, removing the edition or its last saved stage also removes the website star.
-- **右键日历菜单**：在已有确切日期的条目上右键，可添加到 Google Calendar，或导出适用于 Apple / iCloud 的 `.ics` 文件。/ Right-click a card with a confirmed date to add it to Google Calendar or export an Apple / iCloud compatible `.ics` file.
-- **双入口卡片**：新增截止日期和从 CCFDDL 导入改为一行两个入口卡片，点击后切换下方面板。/ Add DDL and Import from CCFDDL now appear as two side-by-side entry cards that switch the panel below.
-- **导入推荐会议**：导入面板默认常驻显示，会优先显示已缓存会议，并在点击搜索框时获取最新推荐。/ The import panel stays visible by default, shows cached conferences first, and refreshes recommendations when the search field is focused.
-- **官网直达**：从 CCFDDL 导入的会议会保留官网链接，加入“我的截止日期”后点击会议标题打开官网。/ Imported CCFDDL conferences retain their homepage links, and once added to "My DDLs" click its title to open the conference website.
-- **底部工具栏**：中英切换和 CCFDDL 官网入口已移动到底部工具栏，右上角不再放操作项。/ Language switching and the CCFDDL website shortcut now live in the bottom toolbar instead of the top-right corner.
-- **协作入口**：底部工具栏新增 GitHub 仓库链接，可直接打开项目主页参与开发。/ The bottom toolbar now includes a GitHub repository link so you can open the project page and contribute directly.
-- **显示设置**：底部新增设置入口，可切换时间显示为 24 小时制或上午/下午 12 小时制。/ A new settings entry in the bottom bar lets you switch time display between 24-hour and 12-hour formats.
-- **夜间模式**：设置 → 外观提供“跟随系统 / 浅色 / 深色”，默认跟随系统，系统外观变化时立即切换；手动选择会保存在本机。卡片、输入框、下拉列表和日历菜单均适配深色。/ Settings → Appearance offers System (default), Light, and Dark. System mode updates immediately with your system appearance; manual choices are saved locally. Cards, inputs, dropdowns, and calendar menus all support dark mode.
-- **日期顺序**：设置面板新增日期顺序选项，可在“年月日”和“月日年”之间切换。/ The settings panel now includes a date-order option for switching between year/month/day and month/day/year.
-- **底部贴边**：底部工具栏已固定贴到底边，去掉其下方的空白区域。/ The bottom utility bar is now anchored to the popup edge, removing the empty area beneath it.
-- **底部更轻量**：底部工具栏进一步压缩为接近单行文字的样式，语言切换不再保留按钮感。/ The bottom utility bar is further compressed into a near single-line text-style row, and the language toggle no longer looks like a button.
-- **启动误触保护**：弹窗刚打开时会短暂忽略导入入口的误触，避免工具栏点击把“从 CCFDDL 导入”意外点开。/ When the popup first opens, the import entry briefly ignores accidental clicks so the toolbar click does not unintentionally open "Import from CCFDDL".
-- **原生弹窗**：点击工具栏图标会打开 Chrome 原生 popup，而不是独立窗口。/ Clicking the toolbar icon opens the native Chrome popup instead of a separate window.
-- **双语日期选择器**：“新增截止日期”使用扩展自带的日历。日期提示、月份、星期、“清除”和“今天”随扩展语言切换。也可按设置中的“年月日”或“月日年”顺序手动输入，日期会保存在草稿中。/ The built-in date picker follows the extension language for the date hint, month, weekdays, Clear and Today. You can also type the date in your chosen order (`YYYY/MM/DD` or `MM/DD/YYYY`). The draft retains the date.
-- **界面微调**：压缩了顶栏高度，并优化了导入区的搜索与提示布局。/ The header is more compact, and the import panel now uses a cleaner search-and-hint layout.
-- **DDL 标题行调整**：数量显示在标题右侧，刷新按钮保持右对齐。/ The DDL header keeps the count beside the title while the Refresh button stays right-aligned.
-- **弹窗图标更新**：顶部 28×28 图标使用 84×84 的 `chrome/icons/logo-popup.png`，兼顾高清屏；原始 logo 保留。/ The 28×28 header icon uses the 84×84 `chrome/icons/logo-popup.png` for high-density screens; the original logo is retained.
-- **整体更紧凑**：统一压缩了表单、卡片、列表项和按钮的纵向间距。/ The form, cards, list rows, and buttons now use tighter vertical spacing overall.
-- **操作更轻量**：新增表单提交成功后会自动收起，导入面板默认常驻，而推荐会议只在点击搜索框时自动加载。/ The add form closes after a successful submission, the import panel stays visible by default, and recommendations only auto-load when the search field is focused.
-- **内部滚动优先**：尽量避免外层弹窗滚动，“我的 DDL”和推荐会议列表各自在内部滚动。/ The popup avoids outer scrolling as much as possible, with "My DDLs" and recommendations scrolling inside their own areas.
-- **入口卡片稳定切换**：导入面板默认展开，再次点击导入卡片会收起它，点击新增卡片会先关闭导入面板。/ The import panel starts expanded, clicking the import card again collapses it, and clicking the add card closes the import panel first.
-- **悬浮搜索选择器**：点击搜索会议输入框时，会自动加载并弹出悬浮的推荐会议列表。/ Clicking the conference search input auto-loads and opens a floating recommendation picker.
-- **入口文案更紧凑**：顶部两个入口卡片的标题和说明文字现在居中显示，并进一步压缩了行高。/ The two top entry cards now center their title and helper text with tighter line height.
-- **入口角标图标**：顶部两个入口卡片的图标移动到左上角，不再额外占用行高。/ The two top entry card icons now sit in the top-left corner without adding extra line height.
-- **导入图标优化**：从 CCFDDL 导入入口的角标改为更简洁的搜索图标。/ The CCFDDL import entry badge now uses a cleaner search icon.
-- **英文文案微调**：英文入口卡片的标题和说明文字做了缩短，减少不自然换行。/ The English entry-card title and helper copy were shortened to reduce awkward wrapping.
-- **中文标题调整**：中文界面的“我的 DDL”改为“我的截止日期”。/ The Chinese "My DDLs" title was renamed to "我的截止日期".
-- **导入提示文案**：搜索框下方增加了一行小字，提示点击搜索框可获取最新会议列表。/ A small helper line below the import search field explains that clicking it loads the latest conference list.
-- **提示与刷新按钮微调**：导入区提示文字改为居中显示，“我的截止日期”的刷新按钮改为图标按钮。/ The import helper text is now centered, and the "My DDLs" refresh control now uses an icon button.
-- **刷新图标与动效**：刷新按钮改为更常见的无底框 SVG 图标，并增加旋转动效表示已触发刷新。/ The refresh control now uses a more standard frameless SVG icon and spins briefly to indicate that refresh was triggered.
+| 操作 | 中文 | English |
+| --- | --- | --- |
+| 搜索 · Search | 按 `/` 或点击搜索框。留空时，“最多收藏”按收藏数从高到低列出所有可追踪的会议，缺少统计的排在末尾。选择“最近截止”可按截止时间排序。两种排序和关键词搜索都按设置显示会议标签。点击带箭头的摘要可查看各节点和轮次。输入关键词可搜索全库，有统计的会议会标出收藏数。点击“添加会议”可一次导入该届可用节点。 | Press `/` or click the search box. With no query, **Most starred** lists all trackable editions by star count, highest first. Editions without counts appear last. Choose **Due soon** to sort by deadline. Both views and keyword searches follow your conference tag settings. Select a summary with an arrow to see stages and rounds. Type a keyword to search the full catalog and see available star counts. Choose **Add conference** to import the edition’s available dates. |
+| ＋ 手动添加 · Add manually | 填写标题、日期、时间和可选链接，从 8 个内置图标中任选一个。点“添加时间节点”可一次填写多个节点，也可在已有手动条目或自定义组上点“添加节点”。日期可用日历选择或手动输入。表单保留草稿，按当前显示时区保存。 | Enter a title, date, time and optional link. Choose from eight built-in icons. Use **Add another stage** for multiple stages or **Add stage** on a saved manual deadline or group. Pick a date or type it in your preferred order. The form keeps a draft and uses the displayed time zone. |
+| 筛选 · Filters | “我的截止日期”可切换“全部”“7 天内”“待定”和“已结束”。同届会议按当前显示的节点归类。 | In **My deadlines**, choose **All**, **Next 7 days**, **TBD** or **Past**. Each edition is grouped by the stage shown in its summary. |
+| 截止日历 · Deadline calendar | 点击列表标题旁的日历图标，按显示时区查看各日节点。选择日期筛选列表，点击“全部日期”恢复。宽屏选项页将列表与月历并排显示。 | Open the calendar beside the list heading. Select a day in your display time zone to filter the list, then choose **All dates** to reset it. The wide Options page shows the list and calendar side by side. |
+| 倒计时 · Countdown | 工具栏角标显示最近一项的剩余天数，向下取整，跳过待定和已结束的节点。角标底色与列表图标、倒计时和日历圆点同色。剩余 7 天及以上为蓝色，满 24 小时但不足 7 天为黄色，不足 24 小时为红色，角标显示 `0`。关闭“倒计时显示小时和分钟”后，临期条目显示“不足 1 天”。 | The toolbar badge shows whole days until the next confirmed deadline. The badge background, list icons, countdowns and calendar dots are blue with at least 7 days left, yellow with at least 24 hours but less than 7 days left, and red with less than 24 hours left. The red badge shows `0`. Turn off **Show hours and minutes in countdowns** to see `<1d` for these entries. |
+| 导出 · Export | 右键已确定的日期。也可展开会议或自定义组，点击节点旁的日历图标。可选 Google Calendar、Apple / iCloud 日历（.ics）或下载 ICS 文件。 | Right-click a confirmed date or click the calendar icon beside a stage in an expanded conference or custom group. Choose Google Calendar, Apple / iCloud Calendar (.ics) or **Download ICS file**. |
+| 显示 · Display | 右上角可切换中英文，或打开设置调整外观、时区、12/24 小时制、日期顺序和会议标签。外观默认跟随系统。点击底栏时区即可直接选择，也可按城市或时区名称搜索。默认时区为“中国 - 上海”。旁边是 GitHub、插件主页和 CCFDDL 链接。 | Use the top right to switch languages or open settings for appearance, time zone, clock format, date order and conference tags. The theme follows your system by default. Click the time zone in the footer to choose a zone or search by city or time zone name. The default is `Asia/Shanghai`. The footer also links to GitHub, the extension website and CCFDDL. |
 
-注：导入直接读取 CCFDDL 的 HTTPS YAML 数据源，失败时回退到中英文 ICS；任一 ICS 可用即可加载。每个请求最多等待 10 秒，避免数据源卡住时无法回退。
+在月历中用方向键移动，按 `Page Up` 或 `Page Down` 翻月。按 `Esc` 可关闭当前菜单或返回上一视图。
 
-Note: Imports read the CCFDDL YAML dataset over HTTPS, then fall back to the Chinese and English ICS feeds. Either working feed is sufficient. Each request has a 10-second timeout so a stalled source can reach fallback.
+Use the arrow keys to move between dates and `Page Up` or `Page Down` to change months. Press `Esc` to dismiss the current menu or go back.
+
+导入优先通过 HTTPS 读取 CCFDDL 的 YAML 数据。读取失败时，扩展尝试中英文 ICS，只需其中一份可用即可加载。这些请求各有 10 秒超时限制。
+
+目录加载后即可搜索，无需等待收藏数。搜索可直接使用检查截止日期时获取的公开会议目录，启动时无需额外请求。若没有可用的收藏统计，列表按截止时间排列。
+
+搜索时，扩展按需向 `https://ccfddl.com/api/bootstrap` 匿名请求各届会议的全站收藏总数。即使未打开搜索框，点击“我的截止日期”旁的刷新按钮也会发起该请求。请求使用 `credentials: "omit"`，不携带 Cookie、账号信息、搜索词或已保存的截止日期。无需登录或开启收藏同步。扩展将公开会议目录中的可追踪节点和公开收藏数缓存在 `chrome.storage.local` 中，重启浏览器后仍可使用。每项数据的有效期为 24 小时，从上次成功获取时算起。下次搜索时，扩展会更新已过期的数据。手动刷新可绕过缓存。缓存不含搜索词、个人收藏、登录信息或手动条目。
+
+Imports first read CCFDDL’s YAML data over HTTPS. If the request fails, the extension tries the Chinese and English ICS feeds. Either feed is sufficient. Each catalog or feed request times out after 10 seconds.
+
+You can search as soon as the catalog loads, even if star counts are still pending. Search can reuse the public catalog from deadline checks, so it adds no startup requests. If counts are unavailable, the list uses deadline order.
+
+The extension requests sitewide star counts by edition from `https://ccfddl.com/api/bootstrap` as needed during search. Clicking **Refresh** beside **My deadlines** also requests these counts, even if you haven’t opened search. The anonymous request uses `credentials: "omit"` and omits cookies, account details, search terms and saved deadlines. No sign-in or star sync is required. The extension caches trackable stages from the public catalog and public star counts in `chrome.storage.local` across browser restarts. Each stays valid for 24 hours after the last successful download. The next search requests an update for any expired data. Manual refresh bypasses the cache. The cache excludes search terms, personal stars, login details and manual entries.
+
+### 手动刷新 / Manual refresh
+
+| 入口 / Control | 更新范围 | What it updates |
+| --- | --- | --- |
+| 我的截止日期旁的刷新按钮 / Refresh beside My deadlines | 无需先打开搜索框。绕过缓存，更新会议目录、公开收藏数和排序，检查已导入会议的日期、待定节点和标签。已启用的新闻和个人收藏也会更新。 | Bypasses the cache even if you haven’t opened search. Updates the catalog, public star counts and rankings, checks saved dates, TBD stages and tags, and refreshes news and personal stars if enabled. |
+| 搜索框内的刷新按钮 / Refresh in search | 绕过缓存，仅刷新公开会议资料、标签、收藏数和排序，不同步个人收藏。 | Bypasses the cache and updates only the public catalog, tags, star counts and result order. |
+| 已连接的账号图标 / Connected account icon | 单独同步个人网站收藏。 | Syncs your personal website stars only. |
+
+主页刷新时，已导入的会议和搜索结果共用同一份公开目录。全部更新成功后，按钮会短暂显示 ✓。部分更新失败时，扩展会提示，并为失败的项目保留上次结果。
+
+A refresh beside **My deadlines** uses one public catalog for saved conferences and search results. A brief ✓ confirms that all updates succeeded. If a source fails, the tracker shows a notice and keeps the last available data for that source.
+
+<a id="conference-news"></a>
+## 维护会议新闻 / Conference news
+
+1. 打开[新闻编辑器](https://jianchengpan.space/ccf-ddl-tracker/news/)。本地可直接打开 [website/news/index.html](../website/news/index.html)。首次部署前或网络不可用时，点“载入本地文件”选择 [chrome/news.json](news.json)。
+2. 填写中文标题，可选填英文标题、HTTPS 原文链接、开始和结束日期。点击“添加到列表顶部”，查看预览。英文标题留空时使用中文。每条标题建议控制在一行内。
+3. 点击“复制完整 JSON”，再点“在 GitHub 编辑”。核对当前线上版本，粘贴并提交到 `main` 分支的 `chrome/news.json`。也可下载文件，替换仓库内的同名文件后提交。编辑器不会自动发布或收集令牌。
+4. 点击“我的截止日期”旁的刷新按钮检查更新。GitHub 可能暂时返回缓存内容。无需调整扩展版本号。没有有效新闻时整行隐藏，提交空数组 `[]` 可清空轮播。
+
+Open the [editor](https://jianchengpan.space/ccf-ddl-tracker/news/) or load [news.json](news.json) in the [local editor](../website/news/index.html). Add or edit an item, copy the complete JSON, review the latest file on GitHub, then commit the updated file to `main`. The editor does not publish directly or use access tokens. Click **Refresh** beside **My deadlines** to check for changes. GitHub caching can delay updates.
+
+| 字段 / Field | 格式 / Format |
+| --- | --- |
+| `zh` | 必填中文标题，最多 80 字符 / Required Chinese headline, up to 80 characters |
+| `en` | 可选英文标题，最多 160 字符 / Optional English headline, up to 160 characters |
+| `url` | 可选 HTTPS 原文链接，不含账号或密码 / Optional HTTPS source URL without credentials |
+| `starts`, `expires` | 可选 `YYYY-MM-DD`，按北京时间包含首尾两天 / Optional, inclusive dates in Asia/Shanghai |
+
+最多 30 条。有多条有效新闻时，每 6 秒按文件顺序切换。悬停或键盘聚焦时暂停，点击小喇叭可暂停或继续，点箭头查看下一条。系统开启“减少动态效果”时只手动切换。列表可见时，扩展从 GitHub 获取新闻，成功后缓存 6 小时，失败后等 30 分钟再试。点击“我的截止日期”旁的刷新按钮可提前检查。读取失败时使用上次成功的内容，没有缓存则使用随包文件。展示日期仍然有效。关闭“显示会议新闻”可停止请求。请求中不包含登录凭据或用户的截止日期。
+
+The feed accepts up to 30 items. Multiple active headlines rotate in file order every six seconds. Hover or focus with the keyboard to pause. Click the speaker to pause or resume, or the arrow to advance. With reduced motion enabled, use the arrow to advance manually. While the list is visible, the tracker caches GitHub headlines for six hours and retries failed requests after 30 minutes. Click **Refresh** beside **My deadlines** to check sooner. If unavailable, the last valid feed or the bundled file is used with the same date limits. Disabling **Show conference news** stops requests. No credentials or saved deadlines are sent.
 
 ## 数据存储 / Data
 
@@ -62,7 +82,11 @@ Note: Imports read the CCFDDL YAML dataset over HTTPS, then fall back to the Chi
 
 更新源码后，在 `chrome://extensions/` 或 `edge://extensions/` 重新加载原安装项，再刷新 ccfddl.com 标签页。若添加或删除时提示“扩展后台未连接”，点击“重新加载扩展”后重新打开弹窗；不要卸载扩展。若无法确认保存结果，先刷新列表再重试，以免重复操作。/ After updating source files, reload the existing extension and refresh ccfddl.com tabs. If adding or deleting reports an unavailable background, click Reload extension and reopen the popup. Keep the existing installation. If a save cannot be confirmed, refresh the list before repeating it.
 
-## 弹窗卡顿 / Popup troubleshooting
+## 弹窗显示和加载 / Popup troubleshooting
+
+工具栏弹窗默认高 580 像素。Chrome 会根据工具栏上下的可用空间限制高度。空间不足时，扩展会收紧间距，列表可单独滚动。将浏览器窗口移到屏幕上方，再打开弹窗，可获得更多显示空间。也可右键图标，选择“选项”在标签页中查看。
+
+The toolbar popup requests a height of 580 pixels. Chrome can limit its height to fit above or below the toolbar. A short popup uses tighter spacing and a scrollable list. Move the browser window toward the top of the screen and reopen the popup for more room, or right-click the icon and choose **Options** to open the tracker in a tab.
 
 从 v2.4 起，时区设置按需初始化，日期格式器复用，并一次读取首屏所需的本地数据。读取超过 3 秒或失败时显示重试入口，不会自动清空截止日期。升级本地源码后，需要重新加载已解压的扩展程序才会生效；商店版本不会随源码修改自动更新。
 
@@ -72,11 +96,11 @@ v2.5 将主题脚本延后执行，移除了首屏前同步读写的 `localStora
 
 v2.5 defers the theme script and removes its synchronous `localStorage` cache. Theme preferences load asynchronously from `chrome.storage.local`, with system colors used while pending. This removes a possible loading blocker; it does not establish that the long-running popup failure is fixed.
 
-角标已取消每分钟轮询，改为按下一次显示变化设置单次 alarm；安装、浏览器启动和 DDL 数据变化时会立即重算。工具栏小闹钟保留原版图标资源和绘制方式，大小与线条不变。[Chrome 可能延后 alarm，且 alarm 不会唤醒休眠设备](https://developer.chrome.com/docs/extensions/reference/api/alarms#device_sleep)；恢复后按当前时间重算角标。
+后台按下一次角标变化设置单次 alarm，安装、浏览器启动和截止日期变化时立即重算。v3.0 在橙色 CCFDDL 图标上叠加白字角标，底色随剩余时间变化。[Chrome 可能延后 alarm，且 alarm 不会唤醒休眠设备](https://developer.chrome.com/docs/extensions/reference/api/alarms#device_sleep)；恢复后按当前时间重算角标。
 
 后台本地读取超过 3 秒会判为失败；当前更新失败后安排 5 分钟后的单次重试，过时结果和过时错误不能覆盖新的角标或调度。
 
-Badge updates now use a one-shot alarm at the next display change instead of one-minute polling. Installation, browser startup, and deadline changes trigger an immediate recalculation. The toolbar clock retains its original icon assets and drawing method, preserving its size and strokes. [Chrome may delay alarms, and alarms do not wake sleeping devices](https://developer.chrome.com/docs/extensions/reference/api/alarms#device_sleep); an alarm after resume recalculates using the current time.
+Badge updates now use a one-shot alarm at the next display change instead of one-minute polling. Installation, browser startup, and deadline changes trigger an immediate recalculation. In v3.0, the orange CCFDDL toolbar icon carries a badge with white digits and a background color based on time remaining. [Chrome may delay alarms, and alarms do not wake sleeping devices](https://developer.chrome.com/docs/extensions/reference/api/alarms#device_sleep); an alarm after resume recalculates using the current time.
 
 Background local reads time out after 3 seconds. A failed current update schedules a one-shot retry after 5 minutes; stale results and errors cannot overwrite a newer badge or schedule.
 
@@ -84,19 +108,44 @@ Background local reads time out after 3 seconds. A failed current update schedul
 
 The first-view logo shrank from 91,632 to 5,745 bytes. YAML/ICS parsing moved to local `conference-parser.js`, loaded on demand by the popup and also used by the sync worker. In v2.5, these changes reduced the HTML, CSS, page scripts, and logo loaded on startup from about 203 KB to 109 KB (about 46%). File-size savings do not imply the same reduction in startup time.
 
-页面内的分钟倒计时仍在可见时刷新；隐藏的备用标签页跳过定时读取，重新显示时立即刷新。/ Minute-level countdowns still refresh while the page is visible. A hidden fallback tab skips scheduled reads and refreshes immediately when shown again.
+页面可见时，倒计时每分钟更新，进入最后 7 天、最后 24 小时、最后 1 分钟及到期时还会及时刷新。隐藏的标签页暂停定时读取，重新显示时立即刷新。/ Visible countdowns refresh once a minute, with earlier updates at the seven-day, 24-hour, one-minute and expiry boundaries. Hidden tabs pause scheduled reads and refresh when visible again.
 
-回归测试 / Regression tests (Node.js, no dependencies):
+### 回归测试 / Regression tests
+
+在仓库根目录运行以下 Node.js 测试，无需第三方依赖。/ Run these Node.js tests from the repository root. They require no third-party dependencies.
 
 ```sh
 node chrome/tests/popup.test.mjs
+node chrome/tests/agenda.test.mjs
+node chrome/tests/news.test.mjs
 node chrome/tests/theme.test.mjs
 node chrome/tests/background.test.mjs
 node chrome/tests/star-sync.test.mjs
 node chrome/tests/release.test.mjs
 ```
 
-弹窗开发者工具的 Console 中可查看各阶段计时 / In the popup DevTools Console, inspect startup timings:
+浏览器测试使用独立的临时配置，需要 Playwright 和支持 `Extensions.loadUnpacked` 的 Chrome。将 `PLAYWRIGHT_MODULE` 指向本机的 `playwright-core` 模块目录。若 Chrome 未安装在 macOS 默认位置，另设 `CHROME_PATH` 指向浏览器可执行文件。
+
+Browser tests use disposable profiles and require Playwright and a Chrome build supporting `Extensions.loadUnpacked`. Point `PLAYWRIGHT_MODULE` to your local `playwright-core` directory. Set `CHROME_PATH` to the browser executable if Chrome is outside the default macOS location.
+
+```sh
+export PLAYWRIGHT_MODULE=/path/to/playwright-core
+node chrome/tests/agenda-browser.cjs
+node chrome/tests/deadline-sync-browser.cjs
+node chrome/tests/manual-browser.cjs
+node chrome/tests/popup-size-browser.cjs
+node chrome/tests/news-browser.cjs
+node chrome/tests/popular-browser.cjs
+node chrome/tests/refresh-browser.cjs
+```
+
+第一项验证筛选、跨时区日期选择、同届多节点、设置、宽屏月历和空列表。第二项验证旧版导入、待定会议、日期选择、日历导出入口、倒计时和角标、离线数据保留及后台调度。第三项验证自定义分组、草稿恢复、图标、逐项导出、追加节点和移除操作。第四项验证工具栏弹窗在重新加载和移动浏览器窗口后的高度、底栏位置与列表滚动。第五项验证新闻轮播、语言、开关、缓存和到期隐藏。第六项验证收藏数排序、全库搜索及缺少统计时的回退。第七项验证主页与搜索框的刷新范围、加载状态及部分来源失败时的缓存保留。
+
+The first script checks filters, time zone conversion, multiple stages, settings, the wide calendar and the empty list. The second checks legacy imports, TBD tracking, the date picker, calendar export controls, countdowns, badges, offline retention and background alarms. The third checks manual groups, draft restoration, icons, calendar exports, adding stages and removing stages or groups. The fourth checks the toolbar popup height, footer and list scrolling after reloading the popup and moving the browser window. The fifth covers news rotation, language, preferences, caching and expiry. The sixth checks star rankings, full-catalog search and the fallback to deadline order. The seventh checks which sources each refresh button updates, loading states and cached data after partial failures.
+
+### 启动计时 / Startup timings
+
+在弹窗开发者工具的 Console 中运行以下代码可查看各阶段耗时。/ Run the following in the popup DevTools Console to inspect startup timings.
 
 ```js
 performance.getEntriesByType("measure")
@@ -114,40 +163,76 @@ If the popup stops opening in Edge or Chrome, see the [troubleshooting guide](PO
 
 ## 追踪待定会议 / Tracking TBD conferences
 
-在“从 CCFDDL 导入”中搜索会议和年份，例如 `ICCV2027` 或 `ICCV 2027`，点击“添加会议”。搜索和网站收藏同步都支持导入当年及以后标为 `TBD` 的会议。待定节点不显示倒计时、不计入角标，暂不支持导出日历。CCFDDL 公布日期后，卡片会在下次检查时更新并补齐同届新节点，无需重新添加。
+在顶部搜索框输入会议简称和年份，例如 `ICCV2027` 或 `ICCV 2027`，点击“添加会议”。搜索和网站收藏同步都支持导入当年及以后标为 `TBD` 的会议。待定节点不显示倒计时、不计入角标，暂不支持导出日历。CCFDDL 公布日期后，卡片会在下次检查时更新并补齐同届新节点，无需重新添加。
 
-In **Import CCFDDL**, search for an edition such as `ICCV2027` or `ICCV 2027`, then click **Add conference**. Search and optional star sync include `TBD` editions for the current year and later. Pending stages have no countdown, badge or calendar export. Once CCFDDL publishes dates, the next check updates the card and adds new stages for the same edition.
+In the search box, enter an edition such as `ICCV2027` or `ICCV 2027`, then click **Add conference**. Search and optional star sync include `TBD` editions for the current year and later. Pending stages have no countdown, badge or calendar export. Once CCFDDL publishes dates, the next check updates the card and adds new stages for the same edition.
 
 ## 官网截止时间更新 / Official deadline updates
 
-打开插件、点击“我的截止日期”旁的刷新按钮，或后台每 6 小时检查时，会直接读取官网公开会议数据，更新已保存卡片的截止时间（含时区变动）。无需登录、开启收藏同步或保留网站标签页。同步静默进行，更新后倒计时及工具栏徽标会跟随本地数据重新计算。
+打开弹窗时，扩展每小时最多检查一次已导入的截止日期（含待定节点）。后台每 6 小时独立检查一次。点击“我的截止日期”旁的刷新按钮可立即从官网公开数据更新截止时间（含时区变动）。无需登录、开启收藏同步或保留网站标签页。自动检查在后台进行。日期变化后，倒计时、月历和工具栏徽标会随之更新。
 
 旧版导入条目会按会议标题、届次、阶段和会议链接唯一匹配并补上关联 ID；缺少年份的 ICS 条目只有在标题和链接唯一匹配时才关联。无法唯一匹配、官网不再提供日期或请求失败时保留原值。手动新增条目不自动更新时间。日期刷新不会恢复已移除的节点或会议。
 
-Opening the popup, clicking Refresh beside My DDLs, or the six-hour background check fetches the public official catalog and updates saved deadlines, including timezone changes. No login, star sync, or open website tab is needed. Deadline sync runs silently; countdowns and the toolbar badge recalculate from the updated local data.
+Opening the popup checks imported deadlines, including TBD entries, at most once an hour. Background checks run independently every six hours. Click Refresh beside My deadlines to check the public catalog immediately for changes, including time zone updates. No login, star sync, or open website tab is needed. Automatic checks run silently. Countdowns, the calendar and the toolbar badge update when dates change.
 
 Legacy imports acquire edition/stage IDs only when their title and conference URL uniquely match the catalog. Yearless ICS entries also require a unique match. Ambiguous or unavailable dates and failed requests retain saved values. Newly created manual entries are not changed. Deadline refresh skips stages and editions you removed.
 
 ## CCFDDL 收藏同步 / CCFDDL star sync
 
-v2.6 增加可选同步：点击“我的截止日期”右侧的小账号图标，已有已登录的网站标签页时直接连接，否则在打开的 ccfddl.com 页面登录 GitHub，并保留该标签页。首次合并收藏，此后自动同步；现有刷新按钮同时刷新截止日期和收藏。再次点击图标直接刷新，悬停可查看状态，没有弹出菜单。取消设置中的“同步网站收藏”即可断开。网站星标可能需要刷新页面才显示。手动 DDL 不上传，断开不删除本地数据或网站收藏，但会取消待同步操作。每届会议可对应多个阶段，删除最后一条关联 DDL 才取消星标。旧版条目经时间刷新仍无法关联时，请从最新会议列表重新添加以关联。账号切换会暂停同步，需要断开后重新连接。
+从 v2.6 起，点击“我的截止日期”右侧的账号图标即可连接 CCFDDL。若网站尚未登录，请在打开的页面用 GitHub 登录。请保留已登录的网站标签页。首次连接会合并双方收藏。收藏每 15 分钟自动同步一次。打开弹窗时，只有距上次同步已满 15 分钟才会自动同步。打开 CCFDDL 网站或在扩展中增删会议会立即同步。悬停账号图标可查看状态，点击可刷新收藏。旁边的刷新按钮会同时更新截止日期和收藏。
 
-v2.6 adds optional sync through the small account icon beside My DDLs. A signed-in CCFDDL tab connects immediately; otherwise sign in with GitHub on the website that opens and keep the tab open. First sync merges stars, then runs automatically. The existing refresh button also refreshes stars; click the account icon to refresh directly, or hover for status. There is no account menu. Uncheck Sync website stars in Settings to disconnect. Reload the website to see extension changes. Manual deadlines stay local. Disconnect preserves local entries and website stars but discards pending changes. Removing the last deadline for an edition unstars it. Re-add legacy entries from the current catalog if deadline refresh cannot uniquely associate their edition IDs. Account changes pause sync until you explicitly reconnect.
+移除整届会议或删除该届最后一个已保存节点会取消网站星标。网站可能需要刷新页面才会显示变化。手动条目只在本地保存。旧版条目经刷新仍无法关联时，请从最新会议列表重新添加。切换网站账号会暂停同步，需先断开再重新连接。在设置中关闭“同步网站收藏”即可断开，保留本地数据和网站收藏，并取消待同步操作。
 
-`site-sync.js` uses only the site's existing `/api/bootstrap`, `/api/stars/:id` and conference catalog endpoints. The service worker serializes local writes and sync, persists retries, and checks the signed-in account before writes. It never reads cookies or stores GitHub tokens. Local sync metadata includes the GitHub login, pending edition IDs, excluded stages and last sync status. No new permission is requested; the content script matches only `https://ccfddl.com/*`.
+To connect CCFDDL, click the account icon beside **My deadlines**. If needed, sign in with GitHub on the page that opens. Keep the signed-in tab open. The extension merges stars on the first connection. Stars sync every 15 minutes. Opening the tracker triggers a sync only if the interval has elapsed. Opening the CCFDDL website or adding or removing a conference in the tracker triggers an immediate sync. Hover over the account icon to check progress or click it to refresh stars. The adjacent refresh button updates both deadlines and stars.
 
-Run `node chrome/tests/star-sync.test.mjs` for sync and catalog regression coverage.
+Removing an edition or its last saved stage unstars it on the website. Reload the website to see changes. Manual deadlines stay local. Re-add legacy entries from the current catalog if a refresh cannot match them. Changing accounts pauses sync until you disconnect and reconnect. Turn off **Sync website stars** in Settings to disconnect. This keeps local entries and website stars and discards pending changes.
 
-Run `PLAYWRIGHT_MODULE=/path/to/playwright-core node chrome/tests/deadline-sync-browser.cjs` for a real Chrome extension check in a disposable profile (Chrome 155 or another build supporting `Extensions.loadUnpacked`; set `CHROME_PATH` on non-macOS systems). It checks legacy imports, TBD search and tracking, calendar actions, badge updates, offline retention and the background alarm without accessing personal browser data.
+`site-sync.js` 使用网站已有的接口。后台依次执行本地写入和同步，保存待重试操作，写入前核对登录账号。扩展不读取 Cookie 或存储 GitHub 令牌。同步信息仅在本地保存，包括 GitHub 登录名、待处理的会议届次 ID、隐藏的阶段和最近同步状态。
 
-### 合并会议卡片 / Grouped conference cards
+`site-sync.js` uses only the site's existing `/api/bootstrap`, `/api/stars/:id` and conference catalog endpoints. The service worker serializes local writes and sync, persists retries, and checks the signed-in account before writes. It never reads cookies or stores GitHub tokens. Local sync metadata includes the GitHub login, pending edition IDs, excluded stages and last sync status. The existing permissions suffice. The content script matches only `https://ccfddl.com/*`.
 
-同一届会议的节点在导入列表和“我的 DDL”中合并为一张卡片。默认以两行显示会议名、倒计时、最近节点和日期；点击右上角箭头展开各阶段和不同投稿轮次。悬停节点或通过键盘聚焦可显示日历及移除图标，触摸设备直接显示这些操作。会议标签和整届移除放在展开区底部。节点到期后自动切换到下一项；展开状态在本次弹窗的刷新中保留。“添加会议”一次添加该届所有可导入节点；“移除会议”移除整届并在开启同步时取消网站星标。仅按明确的会议届次 ID 分组，不会按相似标题合并手动 DDL 或不同年份。
+## 会议详情 / Conference details
 
-Both import results and My DDLs show one card per explicit conference edition ID. The two-line card shows the conference name, countdown and next date. Use the top-right arrow to expand individual stages and rounds. Calendar and remove icons appear on hover or keyboard focus (always visible on touch devices); conference tags and the whole-edition removal action sit at the bottom of the expanded view. The next date advances automatically, and expansion survives refreshes within the open popup. Add conference imports the edition's available dates together; Remove conference removes the edition and unstars it when sync is enabled. Manual entries and different years remain separate.
+搜索结果和“我的截止日期”按会议届次 ID 合并节点。不同年份的会议保持独立，同名条目不会自动合并。自定义组内的节点共用标题、链接和图标。有官网链接时，点击已保存的会议标题可打开官网。
+
+列表默认显示最近的未截止节点，到期后自动切换到下一项。按日期筛选时，摘要显示所选日期的节点。点击会议或自定义组的卡片可展开全部节点，再点一次即可收起。所选日期的节点会突出显示。刷新后仍保留展开状态。
+
+节点右侧可导出日历或移除该节点。点击底部的“移除”可删除整张卡片及其所有节点。搜索结果和已保存的会议卡片共用“显示会议标签”设置。默认显示 CCF 等级和分类，可增选 CORE、TH-CPL 和地点，也可关闭全部标签。隐藏标签后仍可按对应字段搜索。加载推荐会议时，扩展会为标题和截止时间均能唯一匹配的旧条目补齐缺失标签。
+
+Search results and **My deadlines** group stages by conference edition ID. Different years stay separate. Cards with the same title stay separate. Stages in a custom group share the title, link and icon. Click a saved conference title to open its website when a link is available.
+
+The list advances to the next upcoming stage after a deadline passes. Filtering by day shows a stage from that date in the summary. Click a conference or custom group card to show all stages and rounds. Click again to collapse it. Stages on the selected day are highlighted. Expanded details stay open across refreshes.
+
+Use the controls beside a stage to export its date or remove it. Choose **Remove** at the bottom to delete the card and all its stages. **Show conference tags** controls both search results and saved cards. CCF rank and category appear by default. You can also select CORE, TH-CPL and place, or hide all tags. Hidden fields remain searchable. Loading recommendations fills missing tags on older entries only when their title and deadline uniquely match.
 
 ## 发布包 / Release package
 
-在仓库根目录执行 `python3 scripts/package-extension.py`，生成 `dist/ccf-ddl-tracker-v2.8.0.zip`。安装包根目录包含 manifest 与运行所需资源，不包含测试、文档或网站。/ Run `python3 scripts/package-extension.py` from the repository root to build `dist/ccf-ddl-tracker-v2.8.0.zip`. It contains the manifest and runtime resources, excluding tests, docs and the website.
+工具栏和扩展管理页使用 [CCFDDL 官网图标](https://ccfddl.com/ccfddl-logo.svg)。[本地 SVG](icons/ccfddl-logo.svg) 与官网原图一致，随包的 16、32、48、128 像素 PNG 由该文件导出。浏览器在工具栏图标上叠加剩余天数。
 
-完整更新说明 / Full release notes: [v2.8.0](../releases/v2.8.0.md).
+The toolbar and extension manager use the [CCFDDL logo](https://ccfddl.com/ccfddl-logo.svg). The bundled 16, 32, 48 and 128 px PNGs are exports of the [local SVG](icons/ccfddl-logo.svg). The browser overlays the days remaining on the toolbar icon.
+
+从仓库根目录执行以下命令。若改动了官网脚本，先运行 `python3 scripts/version-website-script.py` 更新页面中的脚本版本。提交前也请运行上面的浏览器回归测试。
+
+Run these commands from the repository root. If you changed the website script, first run `python3 scripts/version-website-script.py` to update its version in the HTML pages. Run the browser regression tests above before publishing.
+
+```sh
+for test in chrome/tests/*.test.mjs; do node "$test" || exit 1; done
+python3 scripts/package-extension.py
+```
+
+输出文件 `dist/ccf-ddl-tracker-v3.0.0.zip` 仅包含清单和运行所需资源。Chrome 应用商店需单独提交审核。
+
+The output `dist/ccf-ddl-tracker-v3.0.0.zip` contains only the manifest and runtime resources. Chrome Web Store distribution requires a separate submission and review.
+
+[v3.0.0 发布说明 / Release notes](../releases/v3.0.0.md)
+
+### 截图与宣传素材 / Screenshots and media
+
+在仓库根目录运行以下命令。第一步使用独立的离线 Chrome 配置、固定日期和示例会议生成中英文实拍图。第二步生成网站分享封面，并将商店截图、推广图、海报和文案放入 `dist/ccf-ddl-tracker-v3.0-media/`。二维码指向[官网](https://jianchengpan.space/ccf-ddl-tracker/)。
+
+From the repository root, use Chrome and Playwright Core to capture both languages in a disposable offline profile with fixed example dates. The second command renders the website share cards and assembles the store and social assets in `dist/ccf-ddl-tracker-v3.0-media/`. The poster QR code opens the [website](https://jianchengpan.space/ccf-ddl-tracker/).
+
+```sh
+node scripts/capture-release.cjs
+node scripts/render-launch.cjs
+```

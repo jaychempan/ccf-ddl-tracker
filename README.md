@@ -1,147 +1,88 @@
 <div align="center">
-  <img src="assets/ccf-ddl-tracker-logo.png" alt="CCF DDL Tracker Logo" width="96" />
+  <img src="chrome/icons/icon128.png" width="64" alt="CCFDDL" />
 
-  # CCF DDL Tracker
+# CCF DDL Tracker
 
-  Chrome extension for tracking CCF deadlines with a compact popup, import flow, local storage, and optional CCFDDL star sync.
+**Version:** `v3.0` · [简体中文](README.zh-CN.md)
 
-  **Version:** `v2.8`
+[Download v3.0 ZIP](https://github.com/jaychempan/ccf-ddl-tracker/releases/download/v3.0/ccf-ddl-tracker-v3.0.0.zip) · [Release notes](https://github.com/jaychempan/ccf-ddl-tracker/releases/tag/v3.0) · [Website](https://jianchengpan.space/ccf-ddl-tracker/) · [Chrome Web Store](https://chromewebstore.google.com/detail/fnnpcnlkehcbickmdmepjpjimgcleidd)
 
-  [中文版本](README.zh-CN.md) ·
-  [GitHub Pages](https://jaychempan.github.io/ccf-ddl-tracker/) ·
-  [Chrome Web Store](https://chromewebstore.google.com/detail/fnnpcnlkehcbickmdmepjpjimgcleidd?utm_source=item-share-cb) ·
-  [Chrome Extension README](chrome/README.md) ·
-  [CCFDDL Source](https://github.com/ccfddl/ccf-deadlines) ·
-  [Repository](https://github.com/jaychempan/ccf-ddl-tracker)
 </div>
 
----
+**The abstract is in. How long until the full paper is due?** Add a conference in Chrome to track its abstract, paper and rebuttal deadlines on one card. When a deadline passes, the card counts down to the next stage. Add your own draft and review dates to see the whole submission schedule on one calendar.
 
-## Preview
+![The v3.0 Options page with deadline cards and the monthly calendar side by side](website/media/v3/wide-en.png)
 
-<div align="center">
-  <img src="website/previewv2.8.png" alt="CCF DDL Tracker v2.8 showing ICCV 2027 before and after example deadlines are announced" width="720" />
-</div>
+*Right-click the extension icon and choose **Options** for this wide view. Screenshots use sample data. Check each conference website for official dates.*
 
-v2.8 lets you track conferences before their deadlines are announced. In **Import CCFDDL**, search for an edition such as `ICCV2027` or `ICCV 2027` and click **Add conference**, even if its deadline is `TBD`. Once CCFDDL posts a date, the saved card updates on the next check. Open the popup or click Refresh for an immediate check. Background checks run every six hours. No login is required.
+## Install or upgrade
 
-[Download v2.8.0 for Chrome (ZIP)](https://github.com/jaychempan/ccf-ddl-tracker/releases/download/v2.8/ccf-ddl-tracker-v2.8.0.zip) and extract it before loading the extension. The Chrome Web Store version is updated separately.
+- **First install** — [Download and extract the ZIP](https://github.com/jaychempan/ccf-ddl-tracker/releases/download/v3.0/ccf-ddl-tracker-v3.0.0.zip). Open `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. In Edge, use `edge://extensions/`. Pin the extension to see the countdown in your toolbar.
+- **Already using an unpacked build?** Update the files in the original folder and reload the existing extension to keep local deadlines and preferences. Look for **v3.0** beside the title. If you sync stars, refresh any open CCFDDL tabs.
+- **Installed from the Chrome Web Store?** Wait for your existing installation to update after the separate store review. Loading the ZIP creates a second installation with its own local data.
 
----
+## From choosing a venue to the final draft
 
-## Install
+<p align="center">
+  <img src="website/media/v3/search-en.png" width="32%" alt="Conference search showing star counts, tags and upcoming deadlines" />
+  <img src="website/media/v3/stages-en.png" width="32%" alt="Expanded conference card showing stages and calendar export controls" />
+  <img src="website/media/v3/manual-en.png" width="32%" alt="Adding a custom group of deadlines and choosing an icon" />
+</p>
 
-### Chrome Web Store
+1. **Find a conference.** Press `/` to search. Browse **Most starred** or **Due soon**, or type an acronym. Expand a result to check the submission rounds, then choose **Add conference** to save its available stages. Save a TBD edition now and the tracker will fill in dates when CCFDDL publishes them. Search and saved cards share your conference tag settings.
+2. **Follow each stage.** Click a card to expand it. Use the calendar icon beside a stage to add it to Google Calendar, export it to Apple / iCloud Calendar or download an ICS file. Remove one stage at a time or choose **Remove** at the bottom to delete the entire card.
+3. **Plan your own work.** Click **＋** beside search, choose one of eight icons and use **Add another stage** to keep your draft, coauthor feedback and final revision together. Choose **Add stage** to extend that schedule later. Cards with identical titles stay separate.
 
-Install directly from the Chrome Web Store:
+## Why does the toolbar show 0?
 
-<div align="center">
-  <a href="https://chromewebstore.google.com/detail/fnnpcnlkehcbickmdmepjpjimgcleidd?utm_source=item-share-cb" target="_blank" rel="noopener">
-    <img src="https://fonts.gstatic.com/s/i/productlogos/chrome_store/v7/192px.svg" alt="Chrome Web Store" width="56" height="56" />
-  </a>
-</div>
+**A white `0` on red means less than 24 hours remain.** The badge on the orange CCFDDL toolbar icon shows whole days until your next confirmed deadline in white digits. It skips past and TBD stages. Open the popup to check the hours and minutes remaining.
 
-### Load Unpacked
+| Time remaining | Badge background, list icons, countdowns and calendar dots | Badge example |
+| --- | --- | --- |
+| Less than 24 hours | Red | 9 hours → `0` |
+| At least 24 hours but less than 7 days | Dark yellow | 2 days 6 hours → `2` |
+| 7 days or more | Blue | 12 days → `12` |
 
-1. Open Chrome and visit `chrome://extensions/`.
-2. Enable `Developer mode`.
-3. Click `Load unpacked`.
-4. Select the extracted folder containing `manifest.json`, or [`chrome/`](chrome/) if you cloned the repository.
-5. Pin `CCF DDL Tracker` to the toolbar and click the icon to use it.
+Click the time zone in the footer (default `Asia/Shanghai`) and search by city or zone. The list and calendar show your chosen local time while the saved instant stays the same. Filter by **All**, **Next 7 days**, **TBD** or **Past**, or click the calendar icon beside **My deadlines** and select a day. Choose **All dates** to clear the date filter.
 
-For an existing unpacked installation, update the same `chrome/` directory and click **Reload** at `chrome://extensions/` (or `edge://extensions/`). Reopen the popup and check for **v2.8**. Refresh any open ccfddl.com tabs before connecting stars. Keep the existing installed extension to retain local data.
+Use the top-right controls to switch languages and adjust the theme, date order, 12/24-hour clock and countdown precision. Press `Esc` to close a menu or go back.
 
-<details>
-  <summary>Need more extension-specific details?</summary>
+## What updates automatically?
 
-  See [chrome/README.md](chrome/README.md) for the extension-only guide.
-</details>
+Click **Refresh** beside **My deadlines** to check all enabled sources immediately. A brief ✓ confirms success. If a source fails, the tracker shows a notice and keeps its last available data. The refresh button inside search updates only the public catalog and star counts.
 
----
+| Data | Automatic updates |
+| --- | --- |
+| Saved conference dates and TBD stages | At most once an hour when opening the popup, plus an independent background check every 6 hours |
+| Search catalog and public star counts | Cached separately for 24 hours, then refreshed on the next search. Search works as soon as the catalog loads, even while counts are pending |
+| Conference news | Checked while the list is visible, cached for 6 hours on success and retried after 30 minutes on failure |
+| Personal website stars (optional) | Every 15 minutes, plus when you open CCFDDL or add or remove a conference in the extension |
 
+**Conference news** appears below search. When several headlines are available, they rotate every 6 seconds. Hover to pause, click the speaker to pause or resume, or use the arrow to advance. With reduced motion enabled, advance manually. Click a linked headline for the source. Turning news off in Settings stops news requests.
 
-## Highlights
+## Star sync and privacy
 
-- **Conference cards**: One card per edition shows the next deadline. Expand it for individual stages, rounds, calendar actions and removal.
-- **Native popup experience**: Clicking the extension icon opens a compact Chrome popup instead of a separate window.
-- **Manual + imported deadlines**: You can add custom deadlines or import recommended conferences from CCFDDL.
-- **Official site shortcuts**: Imported conferences retain homepage links, and conference titles open the official website directly.
-- **Conference tags**: Expanded conference cards show available CCF rank and category tags by default, with optional CORE, TH-CPL, and place fields in settings. Loading recommendations fills missing tags on matching older entries.
-- **Calendar handoff**: Right-click a card with a confirmed date to send a deadline to Google Calendar or download ICS for Apple/iCloud and other calendar apps.
-- **Bilingual UI**: Switch between Chinese and English from the bottom toolbar.
-- **Display preferences**: Choose a display time zone, switch between `24-hour` and `12-hour`, and change date order between `YYYY/MM/DD` and `MM/DD/YYYY`.
-- **Dark mode**: Follow system appearance by default, update immediately when it changes, or choose a fixed light or dark theme in settings.
-- **Lighter startup and recovery**: Time-zone settings initialize on demand, date formatters are reused, and failed or timed-out local reads offer Retry without clearing saved deadlines.
-- **Less background work**: The badge updates when its day count changes, when a deadline expires, and immediately after deadline edits. Only confirmed upcoming dates count toward the badge.
-- **Reliable conference loading**: Direct HTTPS imports fall back to either working Chinese or English ICS feed, with 10-second request timeouts.
-- **Tab fallback**: Right-click the extension icon and choose Options to open the same tracker and saved data in a regular tab.
-- **Optional CCFDDL star sync**: Connect your signed-in CCFDDL website tab to merge conference stars with My DDLs. Manual deadlines remain local; no GitHub token is stored by the extension.
+Search and tracking work without signing in. Conference data comes from [CCFDDL](https://github.com/ccfddl/ccf-deadlines). Public star counts are fetched anonymously without your search terms or saved deadlines. Deadlines and preferences live in local browser storage. Manual entries stay out of website sync.
 
----
+For two-way sync, click the account icon beside **My deadlines**, sign in to [CCFDDL](https://ccfddl.com/) with GitHub and keep the signed-in tab open. The first sync merges both lists. **While connected, removing an edition or its last stage also unstars it on the website.** Turn off **Sync website stars** in Settings to disconnect and keep both lists.
 
-## Sync CCFDDL Stars
+[User guide](https://jianchengpan.space/ccf-ddl-tracker/guide/) · [Privacy](https://jianchengpan.space/ccf-ddl-tracker/privacy/) · [Troubleshooting](chrome/POPUP-TROUBLESHOOTING.md#english) · [Development, testing and packaging](chrome/README.md)
 
-Click the small account icon beside **My DDLs** once to connect. An existing signed-in CCFDDL tab connects immediately; otherwise sign in with GitHub on the website that opens. Keep that tab open. Sync runs automatically every minute, when the website or tracker opens, and after local edits. The existing refresh button refreshes both deadlines and stars. Once connected, the same icon refreshes stars directly, without opening a menu; hover to see status. To disconnect, uncheck Sync website stars in Settings. Reload the website to display changes made in the extension.
-
-The first connection merges both sets of conference stars. Each star represents one edition. Upcoming abstract, submission, rebuttal and decision deadlines share one card. Starred `TBD` editions for the current year and later also appear in My DDLs. Expand the card to see rounds and calendar actions for confirmed dates.
-
-**Add conference** saves all available stages together. **Remove conference** deletes the entire edition and unstars it when sync is enabled. Removing a single deadline hides that stage locally; removing the last saved deadline for that edition also removes its website star. Website unstars remove associated imported deadlines. Manual entries remain local.
-
-If an older import or fallback ICS entry still lacks an edition ID after a refresh, re-add it from the current catalog to link it. Unrecognized stars remain on the website until the catalog identifies them.
-
-Offline changes are retained for retry. Switching the website account pauses sync; disconnect and reconnect explicitly to merge the retained local conferences into another account. Disconnecting keeps local deadlines and website stars, but discards pending sync operations. Sync uses the website's existing HttpOnly session through an isolated content script; the extension stores the account login, pending conference IDs and sync state locally, never a GitHub token. No website/backend changes or additional extension permissions are required.
-
-This connects CCFDDL conference stars, not GitHub repository stars. See the [v2.8.0 release notes](releases/v2.8.0.md) for upgrade details.
-
----
-
-## Customization
-
-- **Language**: Toggle between Chinese and English from the popup footer.
-- **Appearance**: Choose System, Light, or Dark in settings. Your preference is saved locally.
-- **Time zone**: Switch deadline display between supported time zones. The default is `Asia/Shanghai`.
-- **Time format**: Choose `24-hour` or `12-hour (AM/PM)` in the settings panel.
-- **Date order**: Choose `YYYY/MM/DD` or `MM/DD/YYYY`.
-- **Conference tags**: Use Settings → Conference Tags to toggle visibility and choose fields. Saved opt-outs are preserved. For older entries with missing tags, click the import search field to load recommendations; only unique matches by conference title and deadline are filled.
-- **Calendar actions**: Right-click a saved or imported deadline card to open the calendar menu.
-- **Imported conference cards**: Imported items can be added to your own list and opened directly on the conference website.
-
----
-
-## Add To Calendar
-
-1. Open the popup and find a card with a confirmed date. Calendar export becomes available for a `TBD` stage once its date is known.
-2. Right-click the card for its next deadline, or expand the conference and use a specific stage’s calendar icon.
-3. Choose `Google Calendar` to open a prefilled event in the browser.
-4. Choose `Apple / iCloud (.ics)` or `Download ICS` to import the deadline into calendar apps that support ICS files.
-
----
-
-## Data Source & Privacy
-
-- **Primary source**: [CCFDDL HTTPS YAML](https://ccfddl.com/conference/allconf.yml), maintained by [`ccfddl/ccf-deadlines`](https://github.com/ccfddl/ccf-deadlines)
-- **Fallback**: If the YAML request fails, either CCFDDL ICS feed can supply dated events. Finding `TBD` stages requires the YAML catalog.
-- **Storage**: `chrome.storage.local`
-- **Privacy**: local by default, optional CCFDDL account sync, no telemetry
-
----
-
-## Development
-
-- Repository: <https://github.com/jaychempan/ccf-ddl-tracker>
-- Website source: [`website/`](website/)
-- GitHub Pages URL: <https://jaychempan.github.io/ccf-ddl-tracker/>
-- Chrome extension docs: [chrome/README.md](chrome/README.md)
-- Tech stack: Manifest V3, Vanilla JavaScript, `chrome.storage.local`
-- Contribution: Issues and pull requests are welcome
-
-## Troubleshooting
-
-If the toolbar popup stops opening in Edge or Chrome, see the [popup troubleshooting guide](chrome/POPUP-TROUBLESHOOTING.md#english). For Chrome on macOS, update at `chrome://settings/help` and relaunch to apply the official browser fix before testing recovery after an idle period. In v2.4, right-click icon → Options opens the tracker in a regular tab. Startup optimizations reduce extension-side work, but do not guarantee a fix when the browser does not display the popup or execute its JavaScript.
+Maintainers can use the [news editor](https://jianchengpan.space/ccf-ddl-tracker/news/), review the output and commit [chrome/news.json](chrome/news.json) to `main` to publish new headlines. [Publishing guide](chrome/README.md#conference-news)
 
 ## Changelog
 
 <details open>
+  <summary><strong>v3.0</strong> · Submission timelines, calendar filters and color-coded countdowns</summary>
+
+  - Browse by star count or deadline, use the same conference tags in search and saved cards, and refresh public data on demand.
+  - Group personal deadlines on a card, filter the list by calendar date and see consistent urgency colors across the toolbar, countdowns and calendar.
+  - Switch time zones from the footer and browse conference news below search.
+
+  [Full release notes](releases/v3.0.0.md)
+</details>
+
+<details>
   <summary><strong>v2.8</strong> - Track conferences with TBD deadlines</summary>
 
   - Search for and save `TBD` editions for the current year and later, or import them through optional website star sync.

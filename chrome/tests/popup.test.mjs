@@ -6,8 +6,12 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../popup.js", import.meta.url), "utf8");
+const agendaSource = await readFile(new URL("../agenda.js", import.meta.url), "utf8");
+const iconSource = await readFile(new URL("../deadline-icons.js", import.meta.url), "utf8");
+const manualEditorSource = await readFile(new URL("../manual-editor.js", import.meta.url), "utf8");
 const datePickerSource = await readFile(new URL("../date-picker.js", import.meta.url), "utf8");
 const parserSource = await readFile(new URL("../conference-parser.js", import.meta.url), "utf8");
+const cacheSource = await readFile(new URL("../search-cache.js", import.meta.url), "utf8");
 
 class Element {
   constructor(tagName = "div") {
@@ -87,6 +91,7 @@ export function createPopupHarness(script = source, data = {}) {
     state.frameCallbacks.push(callback);
     return state.frameCallbacks.length;
   };
+  window.cancelAnimationFrame = id => { state.frameCallbacks[id - 1] = null; };
   const setTimeout = (callback, delay) => {
     const id = nextTimer++;
     timers.set(id, { callback, delay });
@@ -120,11 +125,15 @@ export function createPopupHarness(script = source, data = {}) {
     chrome: {
       runtime,
       storage: {
+        onChanged: { addListener(callback) { state.storageChanged = callback; } },
         local: {
           get(defaults, callback) {
             state.reads.push({ defaults, callback });
             if (state.behavior === "throw") throw new Error("Storage API unavailable");
             if (state.behavior === "hang") return;
+            if (Array.isArray(defaults)) {
+              return Promise.resolve(Object.fromEntries(defaults.map(key => [key, state.data[key]])));
+            }
             const fail = state.behavior === "error";
             const result = { ...defaults, ...state.data };
             queueMicrotask(() => {
@@ -164,6 +173,10 @@ export function createPopupHarness(script = source, data = {}) {
     return script;
   };
   vm.runInContext(datePickerSource, context, { filename: "date-picker.js" });
+  vm.runInContext(agendaSource, context, { filename: "agenda.js" });
+  vm.runInContext(iconSource, context, { filename: "deadline-icons.js" });
+  vm.runInContext(manualEditorSource, context, { filename: "manual-editor.js" });
+  vm.runInContext(cacheSource, context, { filename: "search-cache.js" });
   vm.runInContext(script, context, { filename: "popup.js" });
   // Drain promise jobs before advancing the fake clock, including script load
   // and fetch/body-read chains whose depth changes as features are extracted.
@@ -292,6 +305,39 @@ export async function runPopupTests() {
     const reopened = createPopupHarness(source, h.state.data);
     await reopened.runTimers(0);
     assert.deepEqual(savedBadges(reopened), ["CCF A", "TH-CPL A"]);
+  });
+
+  await check("tag settings update open search and saved cards together without altering matches or rereading data", async () => {
+    const h = createPopupHarness(source, { deadlines: [tagged] });
+    await h.runTimers(0);
+    h.getElement("ccfddl-search").value = "Example City";
+    h.evaluate(`ccfddlItems = ${JSON.stringify([tagged])}; setCcfddlDropdownOpen(true); filterCcfddlList()`);
+    const list = h.getElement("ccfddl-list");
+    const checkTags = expected => {
+      assert.equal(list.children.length, 1, "a hidden place can still match the query");
+      const meta = list.children[0].children[1];
+      const tags = meta.children.find(node => node.className === "import-badges");
+      assert.deepEqual(tags?.children.map(node => node.textContent) || [], expected);
+      assert.deepEqual(savedBadges(h), expected);
+    };
+    checkTags(["CCF A", "AI · 人工智能"]);
+    h.evaluate("setCardInfoFields({ core: true, place: true })");
+    checkTags(["CORE A*", "Example City"]);
+    const row = list.children[0];
+    h.state.storageChanged({ cardInfoFields: { newValue: h.state.data.cardInfoFields } }, "local");
+    assert.equal(list.children[0], row, "the local storage echo does not rebuild search");
+    h.state.storageChanged({ cardInfo: { newValue: false } }, "local");
+    checkTags([]);
+    h.state.storageChanged({ cardInfoFields: { newValue: { thcpl: true } } }, "local");
+    checkTags([]);
+    h.state.storageChanged({ cardInfo: { newValue: true } }, "local");
+    checkTags(["TH-CPL A"]);
+    h.state.storageChanged({ cardInfoFields: { newValue: {} } }, "local");
+    checkTags([]);
+    h.state.storageChanged({ cardInfoFields: { oldValue: {} } }, "local");
+    checkTags(["CCF A", "AI · 人工智能"]);
+    assert.equal(h.state.reads.length, 1);
+    assert.equal(h.state.writes.length, 1, "other tabs' changes are not written back");
   });
 
   await check("loading recommendations fills older ICS tags while preserving saved fields", async () => {
@@ -488,6 +534,131 @@ END:VCALENDAR`;
     h.evaluate("setCcfddlExpanded(true); setCcfddlDropdownOpen(true)");
     return h;
   };
+
+  const starCatalog = [
+    { title: "First 2099", conferenceId: "first99", datetime: "2099-01-01T00:00:00Z" },
+    { title: "Next 2099", conferenceId: "next99", datetime: "2099-01-02T00:00:00Z" },
+  ];
+  await check("rapid typing and closing cancel unfinished rows without truncating the catalog", async () => {
+    const h = await prepareImport();
+    const input = h.getElement("ccfddl-search");
+    const list = h.getElement("ccfddl-list");
+    const rows = Array.from({ length: 120 }, (_, i) => ({
+      title: "Event " + i, datetime: "2099-01-01T00:00:00Z",
+    }));
+    const drain = () => {
+      for (const frame of h.state.frameCallbacks) frame?.();
+      h.state.frameCallbacks.length = 0;
+    };
+    h.evaluate(`ccfddlItems = ${JSON.stringify(rows)}; filterCcfddlList()`);
+    assert.ok(list.children.length > 0 && list.children.length < rows.length);
+    input.value = "Event 119";
+    h.evaluate("filterCcfddlList()");
+    drain();
+    assert.equal(list.children.length, 1);
+    assert.equal(list.children[0].children[0].children[0].textContent, "Event 119");
+    input.value = "";
+    h.evaluate("filterCcfddlList(); setCcfddlDropdownOpen(false)");
+    const partial = list.children.length;
+    drain();
+    assert.equal(list.children.length, partial);
+    h.evaluate("setCcfddlDropdownOpen(true); filterCcfddlList()");
+    drain();
+    assert.equal(list.children.length, rows.length);
+  });
+
+  await check("the latest local catalog and star totals each last 24 hours, with expired nodes filtered", async () => {
+    const h = await prepareImport();
+    const now = Date.parse("2026-12-16T07:00:00Z");
+    h.evaluate(`Date.now = () => ${now}`);
+    const cache = h.context.CcfddlSearchCache;
+    const item = { ...starCatalog[0], source: "ccfddl" };
+    const hour = 3_600_000;
+    await cache.saveCatalog([item, { ...item, datetime: new Date(now + 100).toISOString() }], now);
+    await cache.saveCatalog([{ ...item, title: "Older sync" }], now - hour, true);
+    await cache.saveCounts(new Map([["first99", 12]]), now - 23 * hour);
+    h.evaluate(`Date.now = () => ${now + hour - 1}`);
+    assert.equal((await cache.read()).counts.get("first99"), 12);
+    h.evaluate(`Date.now = () => ${now + hour}`);
+    assert.equal((await cache.read()).counts, null);
+    await cache.saveCounts(new Map([["first99", 20]]), now + hour);
+    const writes = h.state.writes.length;
+    h.evaluate(`Date.now = () => ${now + 24 * hour - 1}`);
+    await h.evaluate("openCcfddlDropdown()");
+    assert.equal(h.evaluate("ccfddlItems.length"), 1);
+    assert.equal(h.evaluate("ccfddlItems[0].title"), item.title);
+    assert.equal(h.evaluate("publicStarCounts.get('first99')"), 20);
+    assert.equal(h.state.writes.length, writes, "a cache hit does not renew the 24-hour window");
+    h.evaluate(`Date.now = () => ${now + 24 * hour}`);
+    assert.equal((await cache.read()).items, null);
+    assert.equal((await cache.read()).counts.get("first99"), 20);
+  });
+
+  await check("a stalled local cache cannot block a cold search", async () => {
+    const h = await prepareImport(async url => url === zhUrl ? ok(calendar) : { ok: false });
+    h.context.chrome.storage.local.get = () => new Promise(() => {});
+    const loading = h.evaluate("openCcfddlDropdown()");
+    await h.runTimers(100);
+    await loading;
+    assert.equal(h.getElement("ccfddl-list").children.length, 1);
+  });
+
+  await check("an in-flight official check can supply the first result without waiting for a second download", async () => {
+    for (const delayed of [false, true]) {
+      let pendingRequest;
+      const h = await prepareImport(async (url, options) => {
+        if (url !== primaryUrl) return { ok: false };
+        pendingRequest = options.signal;
+        return new Promise((resolve, reject) => options.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+      });
+      let finish;
+      h.context.check = new Promise(resolve => { finish = resolve; });
+      h.evaluate('savedDeadlines = [{source: "ccfddl"}]; deadlineSyncPromise = check');
+      const loading = h.evaluate("openCcfddlDropdown()");
+      await h.settle();
+      assert.equal(pendingRequest, undefined);
+      if (delayed) await h.runTimers(150);
+      await h.context.CcfddlSearchCache.saveCatalog([{ ...starCatalog[0], source: "ccfddl" }], Date.now(), true);
+      finish();
+      await loading;
+      assert.equal(h.getElement("ccfddl-list").children.length, 1);
+      assert.equal(pendingRequest?.aborted, delayed ? true : undefined);
+      assert.equal(h.state.warnings.length, 0);
+    }
+  });
+
+  await check("missing or invalid star totals cannot hide dates or create a false ranking", async () => {
+    for (const counts of [null, [123], { unknown: 500 }, { first99: -3, next99: "521" }, { first99: 0, next99: 1.1 }]) {
+      const h = await prepareImport(async () => ({ ok: true, json: async () => ({ counts, starred: ["next99"] }) }));
+      h.evaluate(`ccfddlItems = ${JSON.stringify(starCatalog)}`);
+      await h.evaluate("openCcfddlDropdown()");
+      await h.settle();
+      assert.equal(h.getElement("import-order").hidden, counts?.first99 !== 0);
+      const headers = h.getElement("ccfddl-list").children.map(row => row.children[0]);
+      assert.deepEqual(headers.map(header => header.children[0].textContent), ["First 2099", "Next 2099"]);
+      assert.equal(headers[0].children.length, counts?.first99 === 0 ? 3 : 2);
+      assert.equal(headers[1].children.length, 2);
+    }
+  });
+
+  await check("a stalled star request is shared, aborts, and leaves all dates available", async () => {
+    const requests = [];
+    const h = await prepareImport((url, options) => new Promise((resolve, reject) => {
+      requests.push({ url, options });
+      options.signal.addEventListener("abort", () => reject(new Error("aborted")));
+    }));
+    h.evaluate(`ccfddlItems = ${JSON.stringify(starCatalog)}`);
+    await h.evaluate("openCcfddlDropdown()");
+    await h.evaluate("openCcfddlDropdown()");
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, "https://ccfddl.com/api/bootstrap");
+    assert.equal(requests[0].options.credentials, "omit");
+    assert.equal(requests[0].options.referrerPolicy, "no-referrer");
+    await h.runTimers(h.evaluate("STAR_COUNT_TIMEOUT_MS"));
+    assert.equal(requests[0].options.signal.aborted, true);
+    assert.equal(h.getElement("import-order").hidden, true);
+    assert.equal(h.getElement("ccfddl-list").children.length, 2);
+  });
 
   await check("the first search shares one parser load and cached recommendations need no new script", async () => {
     const requested = [];
@@ -700,7 +871,11 @@ END:VCALENDAR`;
       const cards = h.getElement("ccfddl-list").children;
       assert.equal(cards.length, 1);
       assert.equal(cards[0].children[0].children[0].textContent, "ICCV 2027");
-      assert.match(cards[0].children[1].textContent, /2 个节点 · TBD/);
+      const details = cards[0].children[1];
+      assert.equal(details.open, false);
+      assert.match(details.children[0].textContent, /2 个节点 · TBD/);
+      assert.match(details.children[1].textContent, /第 1 轮 · TBD/);
+      assert.match(details.children[2].textContent, /第 2 轮 · TBD/);
     }
     assert.equal(h.evaluate("getCountdownParts('TBD')"), null);
     assert.equal(h.evaluate("buildDeadlineIcsText(ccfddlItems[0])"), "");
@@ -731,13 +906,16 @@ END:VCALENDAR`;
     assert.equal(cards.map((card) => card.conferenceId).join(","), "mixed99,pending99,past00");
     assert.equal(cards[0].item.deadlineStage, "abstract_deadline");
     assert.equal(cards[0].upcoming, true);
-    assert.match(h.getElement("ccfddl-list").children[0].children[1].textContent, /2099.*TBD/);
+    const details = h.getElement("ccfddl-list").children[0].children[1];
+    assert.match(details.children[0].textContent, /2099.*TBD/);
+    assert.match(details.children[1].textContent, /摘要提交 · 2099/);
+    assert.match(details.children[2].textContent, /论文投稿 · TBD/);
     assert.equal(h.evaluate('getDeadlineCards(items, Date.parse("2099-01-02"))[0].pending'), true);
     h.evaluate("currentLang = 'en'; render(items)");
     const mixed = h.getElement("deadline-list").children[0];
     const rows = mixed.children[2].children[1].children;
     assert.equal(rows[0].children[2].children[0].className, "stage-calendar");
-    assert.equal(rows[1].children[0].children[1].textContent, "");
+    assert.equal(rows[1].children[0].children.length, 1);
     assert.match(rows[1].children[1].textContent, /TBD/);
     assert.equal(rows[1].children[2].children[0].className, "stage-remove");
     rows[1].listeners.get("contextmenu")[0]({ preventDefault() {}, stopPropagation() {} });
@@ -765,13 +943,112 @@ END:VCALENDAR`;
     { title: "CVPR 2099", conferenceTitle: "CVPR 2099", conferenceId: "cvpr99", conferenceDeadlineId: "cvpr99:0:deadline", datetime: "2099-11-08T12:00:00Z" },
     { title: "CVPR 2099 (rebuttal)", conferenceTitle: "CVPR 2099", conferenceId: "cvpr99", conferenceDeadlineId: "cvpr99:0:rebuttal_deadline", datetime: "2099-12-01T12:00:00Z" },
   ];
+  const countdown = (h, index = 0) => h.getElement("deadline-list").children[index].children[0].children[1];
+  const cardClasses = (h, index = 0) => h.getElement("deadline-list").children[index].className;
+
+  await check("the week filter updates as a grouped card crosses the seven-day boundary", async () => {
+    const h = createPopupHarness(source, { deadlines: groupItems });
+    h.context.now = Date.parse("2099-10-25T12:00:00Z");
+    h.evaluate("Date.now = () => now");
+    await h.runTimers(0);
+    assert.match(cardClasses(h), /is-upcoming/);
+    h.evaluate('applyFilter("week")');
+    assert.equal(h.getElement("deadline-list").children.length, 0);
+    h.context.now++;
+    await h.runTimers(1);
+    assert.equal(h.getElement("deadline-list").children.length, 1);
+    assert.match(cardClasses(h), /is-week/);
+    assert.equal(h.state.writes.length, 0);
+  });
+
+  await check("manual countdown turns urgent strictly below 24 hours, even across midnight", async () => {
+    const h = createPopupHarness(source, { deadlines: [
+      { ...sample, datetime: "2026-09-28T12:30:00Z" },
+      sample,
+      { ...groupItems[0], datetime: "TBD" },
+    ] });
+    h.context.now = Date.parse("2026-09-29T12:30:00Z");
+    h.evaluate("Date.now = () => now");
+    await h.runTimers(0);
+    assert.equal(countdown(h).className, "conference-countdown");
+    assert.equal(countdown(h).textContent, "1天 0时 0分");
+    assert.match(cardClasses(h), /is-week/);
+    assert.match(cardClasses(h, 1), /is-pending/);
+    assert.match(cardClasses(h, 2), /is-past/);
+    assert.equal(countdown(h, 1).textContent, "TBD");
+    assert.equal(countdown(h, 2).textContent, "已结束");
+
+    h.context.now++;
+    await h.runTimers(1);
+    assert.match(countdown(h).className, /is-urgent/);
+    assert.equal(countdown(h).textContent, "23时 59分");
+    assert.match(cardClasses(h), /is-urgent/);
+    assert.equal(countdown(h).getAttribute("aria-label"), "剩余 23 小时 59 分钟");
+    assert.equal(h.state.writes.length, 0);
+
+    h.evaluate("setPreciseCountdown(false)");
+    await h.settle();
+    assert.equal(countdown(h).textContent, "不足 1 天");
+    assert.match(countdown(h).className, /is-urgent/);
+    h.evaluate('setLanguage("en")');
+    await h.settle();
+    assert.equal(countdown(h).textContent, "<1d");
+    assert.equal(countdown(h).getAttribute("title"), "23h 59m left");
+  });
+
+  await check("only the card header counts down through the last minute, expiry and next stage", async () => {
+    const h = createPopupHarness(source, { deadlines: groupItems, language: "en" });
+    const due = Date.parse(groupItems[1].datetime);
+    h.context.now = due - 60_000;
+    h.evaluate("Date.now = () => now");
+    await h.runTimers(0);
+    const statuses = () => h.getElement("deadline-list").children[0].children[2].children[1].children
+      .map((row) => row.children[0].children[1]?.textContent ?? "");
+    assert.equal(countdown(h).textContent, "1m");
+    assert.deepEqual(statuses(), ["Past", "", ""]);
+    assert.match(countdown(h).className, /is-urgent/);
+    h.context.now++;
+    await h.runTimers(1);
+    assert.equal(countdown(h).textContent, "<1m");
+    assert.deepEqual(statuses(), ["Past", "", ""]);
+
+    h.context.now = due;
+    await h.evaluate("loadDeadlines()");
+    assert.match(countdown(h).className, /is-urgent/);
+    h.context.now++;
+    await h.runTimers(1);
+    assert.equal(countdown(h).className, "conference-countdown");
+    assert.deepEqual(statuses(), ["Past", "Past", ""]);
+    assert.match(cardClasses(h), /is-upcoming/);
+    assert.equal(h.state.writes.length, 0);
+  });
+
+  await check("a hidden tab skips the reminder timer and catches up when visible", async () => {
+    const h = createPopupHarness(source, { deadlines: [sample] });
+    h.context.now = Date.parse(sample.datetime) - 30_000;
+    h.evaluate("Date.now = () => now");
+    await h.runTimers(0);
+    assert.equal(countdown(h).textContent, "不足 1 分钟");
+    const { document } = h.context;
+    const visibilityChanged = document.listeners.get("visibilitychange")[0];
+    document.hidden = true;
+    visibilityChanged();
+    h.context.now += 30_001;
+    await h.runTimers(30_001);
+    assert.equal(h.state.reads.length, 1);
+    document.hidden = false;
+    visibilityChanged();
+    await h.settle();
+    assert.equal(countdown(h).textContent, "已结束");
+  });
+
   await check("conference cards group edition IDs, keep manual entries separate, and advance to the next date", async () => {
     const otherYear = { ...groupItems[1], title: "CVPR 2100", conferenceTitle: "CVPR 2100", conferenceId: "cvpr00", conferenceDeadlineId: "cvpr00:0:deadline", datetime: "2100-11-08T12:00:00Z" };
     const manual = { title: "CVPR 2099", datetime: "2099-11-04T12:00:00Z" };
     const h = createPopupHarness(source, { deadlines: [...groupItems, otherYear, manual] });
     await h.runTimers(0);
     assert.equal(h.getElement("deadline-list").children.length, 3);
-    assert.equal(h.getElement("count").textContent, "(3 项)");
+    assert.equal(h.evaluate("groupCardsByFilter(getDeadlineCards(savedDeadlines)).all.length"), 3);
     const cardsAt = (now) => JSON.parse(JSON.stringify(h.evaluate(`getDeadlineCards(${JSON.stringify([...groupItems, otherYear, manual])}, Date.parse(${JSON.stringify(now)}))`)));
     const before = cardsAt("2099-10-01").find((card) => card.conferenceId === "cvpr99");
     const after = cardsAt("2099-11-02").find((card) => card.conferenceId === "cvpr99");
@@ -792,6 +1069,9 @@ END:VCALENDAR`;
     h.evaluate(`render(${JSON.stringify(groupItems)})`);
     details = getDetails();
     assert.equal(details.open, true);
+    const remove = details.children[2].children.find((child) => child.className === "delete-btn");
+    assert.equal(remove.textContent, "移除");
+    assert.equal(remove.getAttribute("title"), "移除「CVPR 2099」及其所有节点");
     const rows = details.children[1].children;
     assert.equal(rows.length, 3);
     assert.equal(rows[0].children[0].children[0].textContent, "摘要提交");
@@ -820,6 +1100,11 @@ END:VCALENDAR`;
     assert.equal(h.state.data.deadlines.length, 3);
     assert.equal(h.state.writes.length, 1, "a grouped import is one local write");
     assert.equal(h.getElement("deadline-list").children.length, 1);
+    h.evaluate("filterCcfddlList()");
+    const importButton = () => h.getElement("ccfddl-list").children[0].children[0].children[1];
+    assert.equal(importButton().textContent, "已添加");
+    h.evaluate("ccfddlItems[0].datetime = '2100-01-01T12:00:00Z'; filterCcfddlList()");
+    assert.equal(importButton().textContent, "添加会议", "new dates can be imported again");
   });
   await check("multiple rounds remain distinguishable and grouped labels follow the selected language", async () => {
     const rounds = [...groupItems, { ...groupItems[1], conferenceDeadlineId: "cvpr99:1:deadline", title: "CVPR 2099 (Second round)", deadlineRound: 1, deadlineRoundLabel: "Second round" }];
@@ -890,19 +1175,40 @@ END:VCALENDAR`;
     assert.equal(h.getElement("deadline-list").children.length, 1, "network does not delay saved cards");
     assert.equal(h.evaluate("isPopupReady"), true);
     assert.equal(requests[0].action, "refreshDeadlines");
-    h.getElement("refresh-deadlines").listeners.get("click")[0]();
-    assert.equal(requests.length, 1, "repeated refresh shares in-flight sync");
+    assert.equal(requests[0].automatic, true);
     finish({ ok: true, unmatched: 0 });
     await h.settle();
-    assert.equal(h.evaluate("deadlineSyncPromise"), null);
     h.getElement("refresh-deadlines").listeners.get("click")[0]();
-    assert.equal(requests.length, 2);
+    h.getElement("refresh-deadlines").listeners.get("click")[0]();
+    assert.equal(requests.length, 2, "repeated manual clicks share one full refresh");
+    assert.equal(requests[1].automatic, false);
+    assert.equal(requests[1].full, true);
     finish({ ok: false });
     await h.settle();
     assert.equal(h.evaluate("deadlineSyncPromise"), null);
+    assert.equal(h.getElement("refresh-feedback").hidden, false);
     assert.equal(h.getElement("deadline-list").children.length, 1);
     h.getElement("refresh-deadlines").listeners.get("click")[0]();
-    finish({ ok: true, unmatched: 1 });
+    finish({ ok: true, catalog: { items: [], startedAt: Date.now() } });
+    await h.settle();
+    assert.equal(h.evaluate("deadlineSyncPromise"), null);
+  });
+
+  await check("a manual refresh during a skipped startup check still runs immediately", async () => {
+    const h = createPopupHarness(source, { deadlines: [sample] });
+    const requests = [];
+    const finishes = [];
+    h.runtime.sendMessage = (message) => {
+      requests.push(message.automatic);
+      return new Promise((resolve) => { finishes.push(resolve); });
+    };
+    await h.runTimers(0);
+    h.getElement("refresh-deadlines").listeners.get("click")[0]();
+    finishes[0]({ ok: true, skipped: true });
+    await h.settle();
+    assert.deepEqual(requests, [true, false]);
+    assert.ok(h.evaluate("deadlineSyncPromise"), "startup completion cannot clear the full refresh");
+    finishes[1]({ ok: true, catalog: { items: [], startedAt: Date.now() } });
     await h.settle();
     assert.equal(h.evaluate("deadlineSyncPromise"), null);
   });

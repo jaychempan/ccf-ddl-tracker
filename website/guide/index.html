@@ -2,150 +2,154 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta
-        name="description"
-        content="Guide for using the CCF DDL Tracker Chrome extension."
-        data-i18n-content="meta.description"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CCF DDL Tracker｜Guide</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Noto+Sans+SC:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap"
-        rel="stylesheet"
-    >
-    <link rel="icon" href="../favicon-16x16.png?v=20260415-logo-large" type="image/png" sizes="16x16">
-    <link rel="icon" href="../favicon-32x32.png?v=20260415-logo-large" type="image/png" sizes="32x32">
-    <link rel="shortcut icon" href="../favicon-32x32.png?v=20260415-logo-large" type="image/png">
-    <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=20260415-logo-large">
-    <link rel="stylesheet" href="../style.css">
+    <meta name="description" data-i18n-content="meta.description" content="Use CCF DDL Tracker v3.0 to import conferences, filter deadlines, browse the calendar and read countdown reminders.">
+    <link rel="canonical" href="https://jianchengpan.space/ccf-ddl-tracker/guide/">
+    <meta property="og:site_name" content="CCF DDL Tracker">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://jianchengpan.space/ccf-ddl-tracker/guide/">
+    <meta property="og:title" data-i18n-content="meta.title" content="CCF DDL Tracker｜Guide">
+    <meta property="og:description" data-i18n-content="meta.description" content="Use CCF DDL Tracker v3.0 to import conferences, filter deadlines, browse the calendar and read countdown reminders.">
+    <meta property="og:image" content="https://jianchengpan.space/ccf-ddl-tracker/media/v3/social-en.png">
+    <meta property="og:image:alt" content="CCF DDL Tracker v3.0 for Chrome">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://jianchengpan.space/ccf-ddl-tracker/media/v3/social-en.png">
+    <meta name="twitter:image:alt" content="CCF DDL Tracker v3.0 for Chrome">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=3">
+    <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png?v=3">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
+    <link rel="stylesheet" href="../style.css?v=4452d6690b75">
 </head>
 <body data-page="guide">
+    <a class="skip-link" href="#main" data-i18n="common.skip">Skip to content</a>
     <header class="site-header">
-        <nav class="nav-shell">
-            <a class="brand" href="../" aria-label="CCF DDL Tracker home" data-i18n-aria-label="brand.ariaLabel">
-                <img
-                    src="../ccf-ddl-tracker-logo.png"
-                    alt="CCF DDL Tracker logo"
-                    width="500"
-                    height="500"
-                    data-i18n-alt="brand.logoAlt"
-                >
-                <span>CCF DDL Tracker</span>
+        <div class="container header-row">
+            <a href="../" class="brand" data-i18n-aria-label="brand.ariaLabel" aria-label="CCF DDL Tracker home">
+                <img src="../favicon.svg?v=3" alt="" width="32" height="32">
+                CCF DDL Tracker
             </a>
-
-            <button
-                class="menu-toggle"
-                type="button"
-                aria-expanded="false"
-                aria-controls="nav-panel"
-                aria-label="Open site navigation"
-                data-menu-toggle
-                data-i18n-aria-label="menu.ariaLabel"
-            >
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-
-            <div class="nav-panel" id="nav-panel" data-nav-panel>
-                <a href="../get-it/" data-i18n="nav.getIt">Get it</a>
-                <a class="active" aria-current="page" href="../guide/" data-i18n="nav.guide">Guide</a>
+            <nav id="site-nav" data-nav-panel data-i18n-aria-label="nav.main" aria-label="Main navigation">
+                <a href="../get-it/" data-i18n="nav.getIt">Installation</a>
+                <a href="../guide/" aria-current="page" data-i18n="nav.guide">Guide</a>
                 <a href="../faq/" data-i18n="nav.faq">FAQ</a>
                 <a href="../changelog/" data-i18n="nav.changelog">Changelog</a>
-                <a class="nav-badge" href="http://jianchengpan.space/citation-tracker/" target="_blank" rel="noopener noreferrer" data-i18n="nav.citationTracker">Citation Tracker</a>
-                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
-                <button
-                    class="language-toggle"
-                    type="button"
-                    aria-label="Switch website language"
-                    data-lang-toggle
-                    data-i18n-aria-label="langToggle.ariaLabel"
-                >
-                    <span data-lang-option="zh">中</span>
-                    <span data-lang-option="en">EN</span>
-                </button>
-            </div>
-        </nav>
+                <a class="github" href="https://github.com/jaychempan/ccf-ddl-tracker">GitHub<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+            </nav>
+            <button class="lang" type="button" data-language-toggle data-i18n-aria-label="langToggle.ariaLabel" aria-label="Switch to Chinese"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 2v3m3 0c0 5-3 10-9 13M5 9c1 3 3 5 6 7m1 5 5-13 5 13m-8-4h6"/></svg><span>中文</span></button>
+            <button class="menu" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" data-i18n-aria-label="menu.ariaLabel" aria-label="Navigation menu"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        </div>
     </header>
+    <main id="main">
+        <div class="container docs">
+            <aside class="index">
+                <nav>
+                    <a href="#openPopup" data-i18n="guide.openPopup.title">Open the Popup or a Wider View</a>
+                    <a href="#manual" data-i18n="guide.manual.title">Add a Deadline Manually</a>
+                    <a href="#filter" data-i18n="guide.filter.title">Filter Your Deadlines</a>
+                    <a href="#agenda" data-i18n="guide.agenda.title">Browse the Deadline Calendar</a>
+                    <a href="#badge" data-i18n="guide.badge.title">Read the Countdown and Toolbar Badge</a>
+                    <a href="#import" data-i18n="guide.import.title">Import Conferences from CCFDDL</a>
+                    <a href="#refresh" data-i18n="guide.refresh.title">Choose What to Refresh</a>
+                    <a href="#tbd" data-i18n="guide.tbd.title">Track a TBD Deadline</a>
+                    <a href="#deadlineSync" data-i18n="guide.deadlineSync.title">Keep saved deadlines up to date</a>
+                    <a href="#cards" data-i18n="guide.cards.title">One Card per Conference Edition</a>
+                    <a href="#sync" data-i18n="guide.sync.title">Connect Your CCFDDL Stars</a>
+                    <a href="#calendar" data-i18n="guide.calendar.title">Add a Deadline to Calendar</a>
+                    <a href="#customize" data-i18n="guide.customize.title">Customize the Display</a>
+                    <a href="#links" data-i18n="guide.links.title">Open Official Conference Sites</a>
+                    <a href="#storage" data-i18n="guide.storage.title">Storage Model</a>
+                </nav>
+            </aside>
+            <article class="article-shell">
+                <h1 data-i18n="guide.title">Guide</h1>
+                <p class="intro" data-i18n="guide.intro">Start with the Chrome popup in CCF DDL Tracker v3.0. Learn how to find a conference, track its stages and plan around other deadlines.</p>
 
-    <main class="site-main">
-        <article class="article-shell">
-            <h1 data-i18n="guide.title">Guide</h1>
-            <p data-i18n="guide.intro">CCF DDL Tracker v2.8 lets you save conferences before their deadlines are announced. Learn how to import a conference, follow date changes, and sync your CCFDDL stars.</p>
+                <h2 id="openPopup" data-i18n="guide.openPopup.title">Open the Popup or a Wider View</h2>
+                <p data-i18n="guide.openPopup.body">Pin the extension and click its toolbar icon. For more room, right-click the icon and choose Options. A wide tab shows the list and calendar side by side using the same saved deadlines.</p>
 
-            <h2 data-i18n="guide.openPopup.title">Open the Popup</h2>
-            <p data-i18n="guide.openPopup.body">Pin the extension to the toolbar and click its icon. You can also right-click the icon and choose Options to open the same tracker and saved data in a regular tab.</p>
+                <h2 id="manual" data-i18n="guide.manual.title">Add a Deadline Manually</h2>
+                <p data-i18n="guide.manual.body">Click + next to the search box, enter a title, date, time and optional link, then pick one of eight icons. Choose Add another stage to enter multiple deadlines at once. To add dates later, choose Add stage on a saved manual deadline or group. Check the time zone before saving.</p>
 
-            <h2 data-i18n="guide.manual.title">Add a Deadline Manually</h2>
-            <p data-i18n="guide.manual.body">
-                Enter a title, date, and time. The calendar follows the extension language. You can also
-                type the date in your preferred order. The extension saves the deadline in the selected time zone.
-            </p>
+                <h2 id="filter" data-i18n="guide.filter.title">Filter Your Deadlines</h2>
+                <p data-i18n="guide.filter.body">Under My deadlines, choose Next 7 days for upcoming cards, TBD for cards awaiting a date or Past for finished cards. All restores the full list. A conference with several stages is grouped by its next deadline.</p>
 
-            <h2 data-i18n="guide.badge.title">Read the Toolbar Badge</h2>
-            <p data-i18n="guide.badge.body">The toolbar clock shows days remaining until the nearest upcoming deadline across all stages. It updates after deadline edits and at the next day-count change or expiration. No badge update is scheduled without upcoming deadlines. A sleeping browser may deliver an update later.</p>
+                <h2 id="agenda" data-i18n="guide.agenda.title">Browse the Deadline Calendar</h2>
+                <p data-i18n="guide.agenda.body">In the popup, click the calendar icon beside My deadlines. Choose a date to see that day’s deadlines in your display time zone. Select All dates to clear the filter. Today returns to the current month and clears the selection.</p>
+                <p data-i18n="guide.agenda.dots">Calendar dots use the same colors as list icons and countdowns. Each dot shows the next deadline on that day. Red means less than 24 hours remain, yellow means at least 24 hours but less than 7 days, and blue means 7 days or more. Gray means all deadlines that day have passed. TBD stages appear once a date is available.</p>
 
-            <h2 data-i18n="guide.import.title">Import Conferences from CCFDDL</h2>
-            <p data-i18n="guide.import.body">Click the import search field to load CCFDDL conferences. Add conference saves the available dates for that edition together. Source time zones and official links are preserved. If the main dataset fails, either Chinese or English ICS feed can recover the import; each request has a 10-second timeout. ICS entries without an edition ID remain separate local entries.</p>
+                <h2 id="badge" data-i18n="guide.badge.title">Read the Countdown and Toolbar Badge</h2>
+                <p data-i18n="guide.badge.body">The toolbar badge shows whole days until the next confirmed deadline, even when you filter the list. The background is blue for 7 days or more and yellow for 1 to 6 full days. With less than 24 hours left, the badge shows 0 on red. Past and TBD stages are excluded. The badge updates after edits, at day-count changes and when a deadline passes. Browser sleep can delay updates.</p>
 
-            <h2 data-i18n="guide.tbd.title">Track a TBD Deadline</h2>
-            <p data-i18n="guide.tbd.body">Search by name and year with or without a space, such as ICCV2027 or ICCV 2027, then click Add conference. You can track TBD deadlines for this year’s and future editions. A TBD stage has no countdown, does not affect the toolbar badge, and cannot be exported to a calendar. Once CCFDDL publishes dates, the next refresh updates the card and adds new stages for that edition.</p>
+                <h2 id="import" data-i18n="guide.import.title">Import Conferences from CCFDDL</h2>
+                <p data-i18n="guide.import.body">Press / or click the search field. With no query, Most starred lists all trackable editions by star count, highest first. Editions without counts appear last. Choose Due soon to sort by deadline. This order also applies if no counts are available. Search the full catalog as soon as it loads. Star counts can appear later. Search reuses the catalog and star counts across browser restarts. When either is 24 hours old, the next search requests an update. Choose Add conference to save the edition’s available dates, source time zones and official links. Press Esc to close search. If the main dataset fails, the extension tries Chinese and English ICS feeds with a 10-second timeout per request. ICS entries without an edition ID remain separate local entries.</p>
+                <p data-i18n="guide.tags">Your tag preferences in Settings apply to both Most starred and Due soon.</p>
 
-            <h2 data-i18n="guide.deadlineSync.title">Keep saved deadlines up to date</h2>
-            <p data-i18n="guide.deadlineSync.body">Opening the popup, clicking Refresh beside My DDLs, and six-hour background checks update saved cards from the public CCFDDL catalog. No login or website tab is required. Deadline sync runs silently without adding messages above the cards. Uniquely matched legacy imports are linked automatically; ambiguous or unavailable dates and network failures retain saved values. Re-add an unmatched conference from the current catalog to link it. Newly created manual deadlines are not changed.</p>
+                <h2 id="refresh" data-i18n="guide.refresh.title">Choose What to Refresh</h2>
+                <ul>
+                    <li data-i18n="guide.refresh.home">Click Refresh beside My deadlines to bypass the cache, even before opening search. This updates the catalog, public star counts and rankings, checks imported dates, TBD stages and tags, and refreshes news and personal stars if enabled.</li>
+                    <li data-i18n="guide.refresh.search">Click the refresh icon in the search field to bypass the cache and update only the public catalog, tags, star counts and result order.</li>
+                    <li data-i18n="guide.refresh.account">Click the connected account icon to sync your personal website stars only.</li>
+                </ul>
+                <p data-i18n="guide.refresh.status">The button beside My deadlines briefly shows ✓ when all updates succeed. If a source fails, the tracker shows a notice and keeps the last available data for that source.</p>
 
-            <h2 data-i18n="guide.cards.title">One Card per Conference Edition</h2>
-            <p data-i18n="guide.cards.body">A conference card shows the next upcoming deadline and a compact countdown. Use the chevron to see all saved stages and submission rounds. Removing one stage hides it locally; Remove conference deletes all saved stages for the edition. Manual deadlines remain separate cards.</p>
+                <h2 id="tbd" data-i18n="guide.tbd.title">Track a TBD Deadline</h2>
+                <p data-i18n="guide.tbd.body">Search by name and year with or without a space, such as ICCV2027 or ICCV 2027, then click Add conference. You can track TBD deadlines for this year’s and future editions. A TBD stage has no countdown, does not affect the toolbar badge, and cannot be exported to a calendar. Once CCFDDL publishes dates, the next refresh updates the card and adds new stages for that edition.</p>
 
-            <h2 data-i18n="guide.sync.title">Connect Your CCFDDL Stars</h2>
-            <ol>
-                <li data-i18n="guide.sync.step1">Click the small account icon beside My DDLs. An open, signed-in ccfddl.com tab connects directly; otherwise sign in with GitHub on the website that opens.</li>
-                <li data-i18n="guide.sync.step2">Keep that website tab open. The first sync merges your stars and imports upcoming stages, including those marked TBD. After that, sync runs automatically or when you click Refresh.</li>
-                <li data-i18n="guide.sync.step3">Once connected, click the account icon to refresh stars directly or hover to see status. Uncheck Sync website stars in Settings to disconnect. Refresh the website to see extension changes.</li>
-            </ol>
-            <p data-i18n="guide.sync.removal">With sync enabled, removing a conference or its last saved stage removes its website star. Website unstars remove linked local stages. Manual deadlines and older imports without an edition ID stay local; re-add a conference from the current import list to link it.</p>
-            <p data-i18n="guide.sync.recovery">Offline changes are saved for retry. If you switch website accounts, disconnect and reconnect to resume sync. Stars missing from the CCFDDL catalog remain on the website.</p>
+                <h2 id="deadlineSync" data-i18n="guide.deadlineSync.title">Keep saved deadlines up to date</h2>
+                <p data-i18n="guide.deadlineSync.body">Opening the popup checks imported deadlines, including TBD entries, at most once an hour. Background checks run independently every six hours. Click Refresh beside My deadlines to check the public CCFDDL catalog immediately. No sign-in or website tab is required. The extension links older entries when it finds a unique match. It keeps saved dates when the match is ambiguous, the date is unavailable or the network fails. Re-add an unmatched conference to link it. Manual deadlines stay as entered.</p>
 
-            <h2 data-i18n="guide.calendar.title">Add a Deadline to Calendar</h2>
-            <p data-i18n="guide.calendar.body">Right-click a conference card to export its next deadline. To choose another stage, expand the card and use that stage’s calendar icon or right-click menu. Google Calendar and Apple / iCloud-compatible ICS exports use the selected stage’s date.</p>
+                <h2 id="cards" data-i18n="guide.cards.title">One Card per Conference Edition</h2>
+                <p data-i18n="guide.cards.body">A conference card counts down to the next stage. Expand it to see all stages and submission rounds. Removing a stage hides it locally. Choose Remove at the bottom to delete all saved stages for the edition.</p>
 
-            <div class="markdown-alert markdown-alert-note">
-                <p class="markdown-alert-title" data-i18n="guide.tip.title">Tip</p>
-                <p data-i18n="guide.tip.body">
-                    Imported deadlines are helpful for discovery, but you should still confirm the final
-                    submission schedule on the official conference website.
-                </p>
-            </div>
+                <h2 id="sync" data-i18n="guide.sync.title">Connect Your CCFDDL Stars</h2>
+                <ol>
+                    <li data-i18n="guide.sync.step1">Click the account icon beside My deadlines. If a signed-in ccfddl.com tab is already open, the extension connects directly. Otherwise, sign in with GitHub on the site that opens.</li>
+                    <li data-i18n="guide.sync.step2">Keep that website tab open. The first sync merges your stars and imports upcoming stages, including those marked TBD. Stars sync every 15 minutes. Opening the tracker triggers a sync only if the interval has elapsed. Opening the CCFDDL website or adding or removing a conference in the tracker triggers an immediate sync.</li>
+                    <li data-i18n="guide.sync.step3">Once connected, click the account icon to sync personal stars alone or hover to see status. Uncheck Sync website stars in Settings to disconnect. Refresh the website to see extension changes.</li>
+                </ol>
+                <p data-i18n="guide.sync.removal">With sync enabled, removing a conference or its last saved stage removes its website star. Website unstars remove linked local stages. Manual deadlines and older imports without an edition ID stay local; re-add a conference from the current import list to link it.</p>
+                <p data-i18n="guide.sync.recovery">Offline changes are saved for retry. If you switch website accounts, disconnect and reconnect to resume sync. Stars missing from the CCFDDL catalog remain on the website.</p>
 
-            <h2 data-i18n="guide.customize.title">Customize the Display</h2>
-            <ul>
-                <li data-i18n="guide.customize.item1">Switch language between Chinese and English from the bottom toolbar.</li>
-                <li data-i18n="guide.customize.item2">Choose a display time zone in settings. The default is Asia/Shanghai.</li>
-                <li data-i18n="guide.customize.item3">Choose a 24-hour or 12-hour clock in settings.</li>
-                <li data-i18n="guide.customize.item4">Change date order between year-first and month-first formats.</li>
-                <li data-i18n="guide.customize.item5">Choose System (default), Light, or Dark appearance. Your saved choice loads asynchronously when the popup opens, so system colors may appear briefly.</li>
-            </ul>
+                <h2 id="calendar" data-i18n="guide.calendar.title">Add a Deadline to Calendar</h2>
+                <p data-i18n="guide.calendar.body">Right-click the date on a card to export it. To choose another stage, expand the conference or custom group and click the stage’s calendar icon. Choose Google Calendar, Apple / iCloud Calendar (.ics) or Download ICS file.</p>
 
-            <h2 data-i18n="guide.links.title">Open Official Conference Sites</h2>
-            <p data-i18n="guide.links.body">Click the conference title to open its official website. The chevron expands the card’s deadlines without opening another page.</p>
+                <div class="markdown-alert markdown-alert-note">
+                    <p class="markdown-alert-title" data-i18n="guide.tip.title">Tip</p>
+                    <p data-i18n="guide.tip.body">Imported deadlines are helpful for discovery, but you should still confirm the final submission schedule on the official conference website.</p>
+                </div>
 
-            <h2 data-i18n="guide.storage.title">Storage Model</h2>
-            <p data-i18n-html="guide.storage.body">Deadlines and preferences are saved in <code>chrome.storage.local</code>. Optional sync shares conference edition stars with ccfddl.com; manual deadlines stay local. Disconnecting keeps local deadlines and website stars, while cancelling pending sync operations.</p>
-        </article>
+                <h2 id="customize" data-i18n="guide.customize.title">Customize the Display</h2>
+                <ul>
+                    <li data-i18n="guide.customize.item1">Switch between Chinese and English in the upper right. The gear next to the language button opens Settings.</li>
+                    <li data-i18n="guide.customize.item2">Click the time zone in the footer to choose a zone or search by city or time zone name. Your selection takes effect immediately and is saved automatically. The default is Asia/Shanghai.</li>
+                    <li data-i18n="guide.customize.item3">Choose a 24-hour or 12-hour clock. Enable Show hours and minutes in countdowns for more detail.</li>
+                    <li data-i18n="guide.customize.item4">Change date order between year-first and month-first formats.</li>
+                    <li data-i18n="guide.customize.item5">Choose System (default), Light, or Dark appearance. Your saved choice loads asynchronously when the popup opens, so system colors may appear briefly.</li>
+                    <li data-i18n="guide.customize.news">Headlines below search rotate every six seconds. While the list is visible, the tracker caches GitHub headlines for six hours and retries failed requests after 30 minutes. Click Refresh beside My deadlines to check sooner. Hover to pause, click the speaker to pause or resume, or use the arrow to advance. Click a linked headline to open its source. Turn off Show conference news to hide the row.</li>
+                </ul>
+
+                <h2 id="links" data-i18n="guide.links.title">Open Official Conference Sites</h2>
+                <p data-i18n="guide.links.body">Click a conference or custom group card to show or hide its deadlines. A linked title opens the website.</p>
+
+                <h2 id="storage" data-i18n="guide.storage.title">Storage Model</h2>
+                <p data-i18n-html="guide.storage.body">Deadlines and preferences are saved in <code>chrome.storage.local</code>. Optional sync shares conference edition stars with ccfddl.com; manual deadlines stay local. Disconnecting keeps local deadlines and website stars, while cancelling pending sync operations.</p>
+            </article>
+        </div>
     </main>
-
-    <footer class="site-footer">
-        <div class="footer-shell">
-            <div>CCF DDL Tracker © 2026</div>
-            <div class="footer-links">
-                <a href="../privacy/" data-i18n="footer.privacy">Privacy Policy</a>
-                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
-            </div>
+    <footer class="container">
+        <div class="footer-links">
+            <a href="../privacy/" data-i18n="footer.privacy">Privacy Policy</a>
+            <a href="https://github.com/jaychempan/ccf-ddl-tracker">GitHub</a>
+            <a href="https://github.com/jaychempan/ccf-ddl-tracker/issues" data-i18n="footer.issues">Report an issue</a>
+            <a href="https://ccfddl.com/">CCFDDL</a>
+            <a href="https://github.com/ccfddl/ccf-deadlines" data-i18n="footer.source">Conference data</a>
+            <a href="https://jianchengpan.space/citation-tracker/" data-i18n="nav.citationTracker">Citation Tracker</a>
         </div>
     </footer>
-
-    <script src="../script.js?v=16d20c88f088"></script>
+    <script src="../script.js?v=a1e78b9709bb"></script>
 </body>
 </html>
