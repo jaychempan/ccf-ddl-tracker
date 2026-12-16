@@ -86,7 +86,7 @@
     <main class="site-main" id="main">
         <article class="article-shell">
             <h1 data-i18n="privacy.title">Privacy Policy</h1>
-            <p data-i18n="privacy.effectiveDate">Updated December 16, 2026</p>
+            <p data-i18n="privacy.effectiveDate">Updated December 17, 2026</p>
 
             <p data-i18n-html="privacy.summary">
                 <strong>Deadline tracking works locally without an account. Optional conference-star sync uses GitHub sign-in on ccfddl.com.</strong>
@@ -96,7 +96,7 @@
             <p data-i18n-html="privacy.local.body">The extension stores saved deadlines, imported conferences, hidden stages and display preferences in <code>chrome.storage.local</code> in your browser profile. Optional star sync also stores your GitHub login, pending conference IDs and sync status locally. The extension caches the public catalog and star counts for 24 hours and headlines for six hours. This website remembers your language locally and loads fonts from Google Fonts.</p>
 
             <h2 id="sources" data-i18n="privacy.sources.title">External Data Sources</h2>
-            <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog and star counts over HTTPS and can use fallback ICS feeds. Conference news, enabled by default, loads from raw.githubusercontent.com and can be disabled in Settings. Public requests omit cookies, search terms and saved dates. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars and sync changes. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
+            <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog and star counts over HTTPS and can use fallback ICS feeds. Conference news loads from raw.githubusercontent.com. If that request fails during a manual refresh, the extension may retry once through api.github.com. News is enabled by default and can be disabled in Settings. Public requests omit cookies, search terms and saved dates. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars and sync changes. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
 
             <h2 id="sync" data-i18n="privacy.sync.title">Your Sync Choices</h2>
             <p data-i18n="privacy.sync.body">Sync is off until you connect it. You can disconnect in Settings at any time. Disconnecting retains local deadlines and existing website stars, clears the extension’s sync account/state and cancels pending sync operations. It does not delete your CCFDDL account or sign you out of the website. Website stars and GitHub sign-in are handled by those services under their own policies.</p>
@@ -134,6 +134,6 @@
         </div>
     </footer>
 
-    <script src="../script.js?v=74fd5aba08ec"></script>
+    <script src="../script.js?v=fd054faeb210"></script>
 </body>
 </html>

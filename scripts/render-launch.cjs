@@ -152,6 +152,7 @@ function tile(width,height) {
         ['03-plan', 'manual', 'list', '把自己的写作计划也放进倒计时', 'Track your drafts alongside submissions', '#fffaed'],
         ['04-calendar', 'timezone', 'calendar', '换个时区，按当地时间查截止日期', 'See deadlines in your time zone', '#eaf5ff'],
         ['05-countdown', 'list', 'dark', '不足 24 小时，倒计时变红', 'Countdowns turn red in the last 24 hours', '#f2f1ff'],
+        ['06-themes', 'accent-settings', 'accent-dark', '六种主题色，浅色深色随心搭配', 'Choose an accent for light or dark mode', '#f4f0fc'],
       ];
       for (const [file,left,right,cn,en,color] of screens) {
         await render(file,1280,800,`<main class="pair" style="--wash:${color}">

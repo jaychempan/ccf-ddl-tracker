@@ -136,11 +136,12 @@
     refreshingHome = (async () => {
       const result = await refreshDeadlines(false, true).catch(() => null);
       // A failed public request must not prevent an independent website sync.
-      const starsOk = await requestSync(false, result?.catalog).catch(() => false);
-      if (!result) return { catalog: null, starsOk };
+      const stars = await requestSync(false, result?.catalog)
+        .catch(() => ({ starsOk: false, starsStatus: "retry" }));
+      if (!result) return { catalog: null, ...stars };
       const now = Date.now();
       const items = result.catalog.filter(item => item.datetime === "TBD" || Date.parse(item.datetime) >= now);
-      return { catalog: { items, startedAt: result.startedAt }, starsOk };
+      return { catalog: { items, startedAt: result.startedAt }, ...stars };
     })().finally(() => { refreshingHome = null; });
     return refreshingHome;
   }
@@ -156,11 +157,19 @@
     if (!result?.ok) throw new Error(result?.error || "website_unavailable");
     return result.data;
   }
-  async function websiteTab() {
-    const tabs = await chrome.tabs.query({ url: "https://ccfddl.com/*" });
-    const tab = tabs.find((entry) => !new URL(entry.url).pathname.startsWith("/api/"));
-    if (!tab) throw new Error("open_website");
-    return tab.id;
+  async function websiteSession(tabs) {
+    for (const tab of tabs) {
+      if (tab.discarded || !tab.url || new URL(tab.url).pathname.startsWith("/api/")) continue;
+      try {
+        const remote = snapshot(await bridge(tab.id, { action: "bootstrap" }));
+        return { tab: tab.id, remote };
+      } catch (error) {
+        // A page opened before installation may lack the content script.
+        // Only probe another tab on a missing receiver, never replay writes.
+        if (!/Receiving end does not exist|No tab with id/i.test(error.message)) throw error;
+      }
+    }
+    throw new Error("open_website");
   }
   function snapshot(value) {
     if (!value || !Array.isArray(value.starred) || !value.starred.every(validId)) throw new Error("invalid_response");
@@ -179,7 +188,7 @@
       await scheduleStarSync();
       return { deadlines, state };
     });
-    if (!initial) return true;
+    if (!initial) return { starsOk: true };
     const { deadlines, state } = initial;
     job.pulling = true;
     const assertFresh = async () => {
@@ -189,8 +198,7 @@
       }
     };
     try {
-      const tab = await websiteTab();
-      const remote = snapshot(await bridge(tab, { action: "bootstrap" }));
+      const { tab, remote } = await websiteSession(await chrome.tabs.query({ url: "https://ccfddl.com/*" }));
       if (state.account && state.account !== remote.user.login) throw new Error("account_changed");
       if (!state.account) {
         state.account = remote.user.login;
@@ -233,7 +241,7 @@
         await assertFresh();
         await chrome.storage.local.set({ deadlines: updated, [KEY]: state });
       });
-      return state.status === "synced";
+      return { starsOk: state.status === "synced", starsStatus: state.status };
     } catch (error) {
       await serialize(async () => {
         try { await assertFresh(); }
@@ -241,7 +249,7 @@
         state.status = ["open_website", "sign_in", "account_changed", "invalid_catalog"].includes(error.message) ? error.message : "retry";
         await chrome.storage.local.set({ [KEY]: state });
       });
-      return false;
+      return { starsOk: false, starsStatus: state.status };
     }
   }
   function requestSync(automatic = false, sharedCatalog) {
@@ -257,14 +265,14 @@
     const job = { catalog: sharedCatalog, repeat: false };
     syncing = job;
     job.promise = (async () => {
-      let success;
+      let result;
       do {
         job.repeat = false;
         job.pulling = false;
-        success = await sync(automatic, job);
+        result = await sync(automatic, job);
         automatic = false; // New user actions queued during a pull are immediate.
       } while (job.repeat);
-      return success;
+      return result;
     })().finally(() => { syncing = null; });
     return job.promise;
   }
@@ -413,13 +421,8 @@
       const tabs = await chrome.tabs.query({ url: "https://ccfddl.com/*" });
       // A signed-in tab can connect immediately without navigating away from
       // the tracker. New/expired sessions still use the site's normal login.
-      const existing = tabs.find((tab) => !new URL(tab.url).pathname.startsWith("/api/"));
-      if (existing) {
-        try {
-          const account = await bridge(existing.id, { action: "bootstrap" });
-          if (account?.user?.login) { await requestSync(); return {}; }
-        } catch { /* Reload below if an older tab has no content script yet. */ }
-      }
+      const session = await websiteSession(tabs).catch(() => null);
+      if (session) { await requestSync(); return {}; }
       if (!(await read()).state.enabled) return {};
       await openWebsite(tabs);
       requestSync().catch(console.error);

@@ -10,6 +10,7 @@ Use these assets for the store listing and social posts. For a Chrome Web Store 
 | --- | --- |
 | `zh-CN/`, `en/` | 中文、英文素材 / Localized graphics and copy |
 | `01` – `05` | 商店截图，按编号上传 / Store screenshots in suggested order, 1280 × 800 |
+| `06-themes.png` | 六种主题色与深浅外观的补充展示 / Additional preview of accent colors in light and dark modes, 1280 × 800 |
 | `copy.md` | 短描述、商店介绍和社交帖 / Short description, store listing and social post |
 | `social-1200x630.png` | 横版分享封面 / Social link preview |
 | `poster-1080x1440.png` | 含官网二维码的竖版海报 / Portrait poster with website QR code |

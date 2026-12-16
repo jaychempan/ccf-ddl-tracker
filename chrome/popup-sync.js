@@ -72,7 +72,14 @@
   toggle.addEventListener("change", () => run(toggle.checked ? "connect" : "disconnect"));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (changes.starSync) { state = changes.starSync.newValue || { enabled: false }; renderSync(); }
+    if (changes.starSync) {
+      state = changes.starSync.newValue || { enabled: false };
+      // A newly opened website can finish a deferred sync while the options page is still visible.
+      if ((!state.enabled || state.status === "synced") && refreshFeedback.classList.contains("is-pending")) {
+        refreshFeedback.hidden = true;
+      }
+      renderSync();
+    }
     if (changes.deadlines && isPopupReady) loadDeadlines();
   });
   globalThis.renderStarSync = renderSync;

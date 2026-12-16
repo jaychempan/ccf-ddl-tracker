@@ -124,6 +124,7 @@ const catalog = day => ['ACL', 'KDD'].map(name => `- title: ${name}
     failing = 'counts';
     await home.click();
     await feedback.waitFor();
+    assert.match(await feedback.innerText(), /^公开收藏数未能刷新/);
     assert.ok(await home.isEnabled());
     assert.ok(await success.isHidden());
     const partial = await snapshot();
@@ -131,6 +132,7 @@ const catalog = day => ['ACL', 'KDD'].map(name => `- title: ${name}
     assert.equal(await headline.innerText(), '公告 2');
     await search.click();
     await checkResults('ACL', '11', 3);
+    assert.match(await page.locator('#import-stale').innerText(), /^公开收藏数未能刷新/);
     assert.deepEqual(await requests(), { home: 2, search: 1, counts: 3, news: 2 });
     await search.press('Escape');
 
@@ -140,6 +142,7 @@ const catalog = day => ['ACL', 'KDD'].map(name => `- title: ${name}
     await home.click();
     await page.locator('#refresh-deadlines:enabled').waitFor();
     await feedback.waitFor();
+    assert.match(await feedback.innerText(), /^会议新闻未能刷新/);
     assert.ok(await success.isHidden());
     assert.deepEqual((await snapshot()).conferenceNewsCache, partial.conferenceNewsCache);
     assert.equal(await headline.innerText(), '公告 2');
@@ -176,10 +179,72 @@ const catalog = day => ['ACL', 'KDD'].map(name => `- title: ${name}
     await open();
     await home.click();
     await feedback.waitFor();
+    assert.match(await feedback.innerText(), /^会议目录、公开收藏数未能刷新/);
     await search.click();
     await checkResults('KDD', '11', 62);
     assert.deepEqual(await publicCache(), cached);
     assert.deepEqual(await requests(), { home: 6, search: 1, counts: 7, news: 4 });
+    await search.press('Escape');
+
+    // No signed-in tab: update public data and keep the queued star intact.
+    failing = '';
+    stars = 83;
+    await worker.evaluate(async ({ manual, text }) => {
+      globalThis.catalogText = text;
+      await chrome.storage.local.set({
+        deadlines: [manual],
+        starSync: { enabled: true, account: 'fixture', status: 'synced', pending: { kdd99: true } },
+      });
+    }, { manual, text: catalog('16') });
+    const pending = page.locator('#refresh-feedback.is-pending');
+    const syncState = () => worker.evaluate(async () => (await chrome.storage.local.get('starSync')).starSync);
+    const tabs = context.pages().length;
+    await home.click();
+    await pending.filter({ hasText: /打开 CCFDDL/ }).waitFor();
+    assert.equal(context.pages().length, tabs);
+    assert.ok(await feedback.isHidden());
+    assert.deepEqual((await syncState()).pending, { kdd99: true });
+    assert.deepEqual((await snapshot()).deadlines, [manual]);
+    await page.locator('#lang-toggle').click();
+    assert.match(await pending.innerText(), /Open CCFDDL/);
+    await page.locator('#lang-toggle').click();
+    await search.click();
+    await checkResults('KDD', '16', 83);
+    assert.ok(await page.locator('#import-stale').isHidden());
+    await search.press('Escape');
+
+    // Use the real content script with a simulated signed-out website. On
+    // sign-in, site readiness resumes the pending write without another click.
+    const site = await context.newPage();
+    let user = null;
+    let writes = 0;
+    await site.route('https://ccfddl.com/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<p>Fixture</p>' });
+      if (path === '/api/bootstrap') return route.fulfill({ json: { user, starred: writes ? ['kdd99'] : [] } });
+      if (path === '/conference/allconf.yml') return route.fulfill({ body: catalog('16') });
+      if (path === '/api/stars/kdd99' && route.request().method() === 'PUT') {
+        writes++;
+        return route.fulfill({ json: { starred: true } });
+      }
+      return route.abort();
+    });
+    await site.goto('https://ccfddl.com/');
+    await page.bringToFront();
+    await home.click();
+    await pending.filter({ hasText: /请登录 CCFDDL/ }).waitFor();
+    assert.equal(writes, 0);
+    assert.deepEqual((await syncState()).pending, { kdd99: true });
+    user = { login: 'fixture' };
+    await site.reload();
+    await page.waitForFunction(async () => (await chrome.storage.local.get('starSync')).starSync.status === 'synced');
+    await pending.waitFor({ state: 'hidden' });
+    await home.click();
+    await success.waitFor();
+    assert.equal(writes, 1);
+    assert.deepEqual((await syncState()).pending, {});
+    assert.ok((await snapshot()).deadlines.some(item => item.conferenceId === 'kdd99'));
+    assert.ok((await snapshot()).deadlines.some(item => item.title === manual.title));
     assert.deepEqual(errors, []);
     console.log('Chrome refresh: shared catalog, public rankings, pending work, partial failure, retry and disabled news passed');
   } finally { await context.close(); }

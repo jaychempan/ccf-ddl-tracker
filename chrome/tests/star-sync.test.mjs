@@ -349,6 +349,7 @@ assert.deepEqual(publicRace.stored.deadlines, [parsed[2], manual], "late catalog
   home.state.tabs = false;
   const partial = await home.api.handle(full);
   assert.equal(partial.starsOk, false, "an unavailable signed-in tab reports partial failure");
+  assert.equal(partial.starsStatus, "open_website");
   assert.deepEqual(copy(partial.catalog.items), parsed);
   assert.equal(home.stored.starSync.status, "open_website");
   home.state.tabs = true;
@@ -357,6 +358,29 @@ assert.deepEqual(publicRace.stored.deadlines, [parsed[2], manual], "late catalog
   assert.equal(retry.catalog, null, "signed website data never populates the anonymous cache");
   assert.equal(retry.starsOk, true, "public network failure does not suppress website sync");
   assert.equal(home.stored.starSync.status, "synced");
+}
+{
+  const full = { action: "refreshDeadlines", full: true };
+  const home = harness({ starSync: { enabled: true, account: "alice", pending: { cvpr99: true } } });
+  const { tabs } = home.context.chrome;
+  const send = tabs.sendMessage;
+  const pages = [{ id: 1, url: "https://ccfddl.com/" }];
+  tabs.query = async () => pages;
+  tabs.sendMessage = async (id, message) => {
+    if (id === 1) throw new Error("Could not establish connection. Receiving end does not exist.");
+    return send(id, message);
+  };
+  assert.equal((await home.api.handle(full)).starsStatus, "open_website");
+  assert.deepEqual(home.stored.starSync.pending, { cvpr99: true });
+  assert.deepEqual(home.navigation, [], "manual refresh never navigates without a user gesture");
+  pages.push({ id: 2, url: "https://ccfddl.com/" });
+  home.remote.user.login = "bob";
+  assert.equal((await home.api.handle(full)).starsStatus, "account_changed");
+  assert.equal(home.calls.filter(call => call.action === "star").length, 0);
+  home.remote.user.login = "alice";
+  assert.equal((await home.api.handle(full)).starsOk, true);
+  assert.equal(home.calls.filter(call => call.action === "star").length, 1);
+  assert.deepEqual(home.stored.starSync.pending, {});
 }
 console.log("Home refresh: shared public catalog, private sync isolation and partial failures passed");
 

@@ -31,6 +31,7 @@ function activeConferenceNews(items, now) {
 
 globalThis.conferenceNews = (() => {
   const feed = "https://raw.githubusercontent.com/jaychempan/ccf-ddl-tracker/main/chrome/news.json";
+  const apiFeed = "https://api.github.com/repos/jaychempan/ccf-ddl-tracker/contents/chrome/news.json?ref=main";
   const interval = 6 * 60 * 60000;
   const retryInterval = 30 * 60000;
   const strip = document.getElementById("news-ticker");
@@ -79,12 +80,43 @@ globalThis.conferenceNews = (() => {
     }
   }
 
+  class NewsUnavailable extends Error {}
+
   async function readFeed(url, signal) {
-    const response = await fetch(url, {
-      credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal,
-    });
-    if (!response.ok) throw new Error("News unavailable");
-    return parseConferenceNews(await response.json());
+    let response, data;
+    try {
+      response = await fetch(url, {
+        credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", signal,
+        headers: url === apiFeed ? { Accept: "application/vnd.github.raw+json" } : undefined,
+      });
+      if (response.status >= 500 && response.status < 600) throw new NewsUnavailable("News server unavailable");
+      if (!response.ok) throw new Error("News unavailable");
+      data = await response.json();
+    } catch (error) {
+      // Fetch can fail while reading the body. Invalid JSON and invalid
+      // headlines must never trigger a second request.
+      if (!response || signal.aborted || error.name === "TypeError") throw new NewsUnavailable("News request failed");
+      throw error;
+    }
+    return parseConferenceNews(data);
+  }
+
+  async function readRemoteFeed(job) {
+    // Reserve time within the same six-second budget for a manual retry.
+    const { signal } = job.controller;
+    const primary = new AbortController();
+    const abort = () => primary.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    const timer = setTimeout(() => { if (!job.automatic) abort(); }, 3500);
+    try {
+      return await readFeed(feed, primary.signal);
+    } catch (error) {
+      if (job.automatic || signal.aborted || !enabled.checked || !(error instanceof NewsUnavailable)) throw error;
+      return readFeed(apiFeed, signal);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+    }
   }
 
   async function saveSchedule(changes) {
@@ -123,7 +155,7 @@ globalThis.conferenceNews = (() => {
       // Keep the bundled copy visible during backoff. Manual refresh bypasses it.
       if (job.automatic && Date.now() < checkAt) return true;
       controller.signal.throwIfAborted();
-      const latest = await readFeed(feed, controller.signal);
+      const latest = await readRemoteFeed(job);
       controller.signal.throwIfAborted();
       items = latest;
       const updatedAt = Date.now();

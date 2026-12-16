@@ -140,6 +140,13 @@ function savedItems(language) {
       const click = selector => page.locator(selector).first().click();
       await open(language, popup, 'dark');
       await webShot('dark', language);
+      await click('#settings-toggle');
+      await page.locator('input[name="accent"][value="violet"]').check();
+      await page.locator('input[name="theme"][value="light"]').check();
+      await webShot('accent-settings', language);
+      await page.locator('input[name="theme"][value="dark"]').check();
+      await click('#close-settings');
+      await webShot('accent-dark', language);
 
       const items = savedItems(language);
       await open(language, popup, 'light', items.filter(item =>

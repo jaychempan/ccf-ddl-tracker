@@ -1,6 +1,6 @@
 const STORAGE_KEY = "deadlines";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const UPCOMING_BADGE_COLOR = "#3854cc";
+const palettes = globalThis.CcfddlPalettes;
 const WEEK_BADGE_COLOR = "#906b00";
 const URGENT_BADGE_COLOR = "#b42318";
 const BADGE_TEXT_COLOR = "#ffffff";
@@ -11,6 +11,15 @@ const BADGE_RETRY_MS = 5 * 60 * 1000;
 let updateVersion = 0;
 let badgeUpdateQueue = Promise.resolve();
 let pendingStorageRead = null;
+let upcomingColor = null;
+
+function accentColor(key) {
+  return typeof key === "string" && Object.hasOwn(palettes, key) ? palettes[key].light : palettes.blue.light;
+}
+
+function usesAccent(daysLeft) {
+  return daysLeft === "" || Number(daysLeft) >= 7;
+}
 
 function toTimestamp(value) {
   if (value === "TBD") return null;
@@ -19,7 +28,7 @@ function toTimestamp(value) {
   return Number.isNaN(timestamp) ? null : timestamp;
 }
 
-function getBadgeState(deadlines, now = Date.now()) {
+function getBadgeState(deadlines, now = Date.now(), accent = palettes.blue.light) {
   let soonest = null;
   if (Array.isArray(deadlines)) {
     for (const item of deadlines) {
@@ -30,12 +39,12 @@ function getBadgeState(deadlines, now = Date.now()) {
       }
     }
   }
-  if (soonest === null) return { text: "", color: UPCOMING_BADGE_COLOR, nextRefreshAt: null };
+  if (soonest === null) return { text: "", color: accent, nextRefreshAt: null };
 
   const daysLeft = Math.floor((soonest - now) / MS_PER_DAY);
   // Whole days cross the same 24-hour and 7-day boundaries as the popup.
   const color = daysLeft === 0 ? URGENT_BADGE_COLOR
-    : daysLeft < 7 ? WEEK_BADGE_COLOR : UPCOMING_BADGE_COLOR;
+    : usesAccent(daysLeft) ? accent : WEEK_BADGE_COLOR;
   // With floor(days) and an inclusive deadline, the displayed value changes
   // one millisecond after the exact day boundary or deadline expiration.
   const nextRefreshAt = daysLeft > 0
@@ -65,9 +74,8 @@ function queueBadgeRetry(error, version) {
   return badgeUpdateQueue;
 }
 
-function readStoredDeadlines() {
-  if (pendingStorageRead) return pendingStorageRead;
-  const read = new Promise((resolve, reject) => {
+function readLocal(defaults) {
+  return new Promise((resolve, reject) => {
     let settled = false;
     const finish = (error, result) => {
       if (settled) return;
@@ -80,15 +88,20 @@ function readStoredDeadlines() {
       finish(new Error("Local storage read timed out"));
     }, STORAGE_READ_TIMEOUT_MS);
     try {
-      chrome.storage.local.get({ [STORAGE_KEY]: [] }, (result) => {
+      chrome.storage.local.get(defaults, (result) => {
         // Consume lastError even if this callback arrives after the timeout.
         const error = chrome.runtime.lastError;
-        finish(error ? new Error(error.message) : null, result?.[STORAGE_KEY]);
+        finish(error ? new Error(error.message) : null, result);
       });
     } catch (error) {
       finish(error);
     }
   });
+}
+
+function readStoredBadge() {
+  if (pendingStorageRead) return pendingStorageRead;
+  const read = readLocal({ [STORAGE_KEY]: [], accent: "blue" });
   pendingStorageRead = read;
   const clearPending = () => {
     if (pendingStorageRead === read) pendingStorageRead = null;
@@ -102,8 +115,7 @@ function queueBadgeUpdate(deadlines, version) {
   // alarm/toolbar write must finish before the latest state is committed.
   badgeUpdateQueue = badgeUpdateQueue.then(async () => {
     if (version !== updateVersion) return;
-    const { text, color, nextRefreshAt } = getBadgeState(deadlines);
-    // Keep the digits white even on the light yellow background.
+    const { text, color, nextRefreshAt } = getBadgeState(deadlines, Date.now(), upcomingColor ?? palettes.blue.light);
     await chrome.action.setBadgeTextColor?.({ color: BADGE_TEXT_COLOR });
     if (version !== updateVersion) return;
     await chrome.action.setBadgeText({ text });
@@ -125,11 +137,22 @@ function updateBadge(deadlines) {
   if (arguments.length > 0) {
     // A storage event supersedes any snapshot being read before that change.
     pendingStorageRead = null;
+    // A cold worker may wake on a deadline change. Read only the missing
+    // accent, outside the write queue so a newer urgent deadline can win.
+    if (upcomingColor === null && usesAccent(getBadgeState(deadlines).text)) {
+      return readLocal({ accent: "blue" }).catch(() => null).then((stored) => {
+        if (version !== updateVersion) return;
+        // A failed preference read must not lose a deadline or its alarm.
+        if (stored) upcomingColor ??= accentColor(stored.accent);
+        return queueBadgeUpdate(deadlines, version);
+      });
+    }
     return queueBadgeUpdate(deadlines, version);
   }
-  return readStoredDeadlines().then((storedDeadlines) => {
+  return readStoredBadge().then((stored) => {
     if (version !== updateVersion) return;
-    return queueBadgeUpdate(storedDeadlines, version);
+    upcomingColor ??= accentColor(stored.accent);
+    return queueBadgeUpdate(stored[STORAGE_KEY], version);
   }).catch((error) => queueBadgeRetry(error, version));
 }
 
@@ -150,10 +173,19 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "local" || !changes[STORAGE_KEY]) return;
-  // The event already carries the latest value, including deletion; avoid an
-  // extra storage round trip and invalidate any older read still in flight.
-  return updateBadge(changes[STORAGE_KEY].newValue);
+  if (areaName !== "local") return;
+  if (changes.accent) upcomingColor = accentColor(changes.accent.newValue);
+  if (changes[STORAGE_KEY]) return updateBadge(changes[STORAGE_KEY].newValue);
+  if (!changes.accent) return;
+  // Recolor the displayed whole-day count without touching the one-shot
+  // alarm. Queue behind any badge writes already in progress.
+  badgeUpdateQueue = badgeUpdateQueue.then(async () => {
+    const text = await chrome.action.getBadgeText({});
+    if (usesAccent(text)) {
+      await chrome.action.setBadgeBackgroundColor({ color: upcomingColor });
+    }
+  }).catch(reportBadgeError);
+  return badgeUpdateQueue;
 });
 
 // Alarms can disappear across sessions/reloads. Check the cheap alarm record

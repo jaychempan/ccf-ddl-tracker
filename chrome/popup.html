@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CCF DDL Tracker</title>
+    <script src="palettes.js" defer></script>
     <script src="theme.js" defer></script>
     <link rel="stylesheet" href="popup.css" />
   </head>
@@ -66,7 +67,7 @@
                 <button type="button" data-order="deadline" aria-pressed="false" data-i18n="due_soon">最近截止</button>
                 <small id="import-total"></small>
               </div>
-              <p id="import-stale" role="status" data-i18n="import_stale" hidden>部分数据未能刷新，已保留上次结果。</p>
+              <p id="import-stale" role="status" hidden></p>
               <ul id="ccfddl-list" class="import-list"></ul>
               <p id="ccfddl-empty" class="empty" role="status" data-i18n="import_empty">推荐会议会显示在这里</p>
             </div>
@@ -287,6 +288,17 @@
             <input type="radio" name="theme" value="dark" />
             <span data-i18n="theme_dark">深色</span>
           </label>
+        </div>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend class="settings-legend" data-i18n="accent_label">主题色</legend>
+        <div class="accent-options">
+          <input type="radio" name="accent" value="blue" data-i18n-title="accent_blue" aria-label="经典蓝" checked />
+          <input type="radio" name="accent" value="ocean" data-i18n-title="accent_ocean" aria-label="海洋蓝" />
+          <input type="radio" name="accent" value="teal" data-i18n-title="accent_teal" aria-label="松石青" />
+          <input type="radio" name="accent" value="violet" data-i18n-title="accent_violet" aria-label="鸢尾紫" />
+          <input type="radio" name="accent" value="berry" data-i18n-title="accent_berry" aria-label="莓果粉" />
+          <input type="radio" name="accent" value="graphite" data-i18n-title="accent_graphite" aria-label="石墨灰" />
         </div>
       </fieldset>
       <fieldset class="settings-group">

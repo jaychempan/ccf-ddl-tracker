@@ -244,7 +244,15 @@ const translations = {
     import_order: "会议排序方式",
     import_total: (count) => `共 ${count} 届`,
     refresh_import: "刷新会议资料和收藏数",
-    import_stale: "部分数据未能刷新，已保留上次结果。",
+    refresh_catalog: "会议目录",
+    refresh_counts: "公开收藏数",
+    refresh_local: "本地截止日期",
+    refresh_stars: "个人收藏",
+    refresh_failed: (sources) => `${sources.join("、")}未能刷新，请稍后重试。`,
+    refresh_open_website: "截止日期已刷新。点账号图标打开 CCFDDL 同步收藏。",
+    refresh_sign_in: "截止日期已刷新。请登录 CCFDDL 同步收藏。",
+    refresh_pending: "截止日期已刷新。还有部分收藏等待同步。",
+    refresh_account_changed: "网站账号已变更，请在设置中重新连接收藏。",
     most_starred: "最多收藏",
     due_soon: "最近截止",
     star_count: (count) => `CCFDDL 收藏数 ${count}`,
@@ -274,6 +282,13 @@ const translations = {
     theme_system: "跟随系统",
     theme_light: "浅色",
     theme_dark: "深色",
+    accent_label: "主题色",
+    accent_blue: "经典蓝",
+    accent_ocean: "海洋蓝",
+    accent_teal: "松石青",
+    accent_violet: "鸢尾紫",
+    accent_berry: "莓果粉",
+    accent_graphite: "石墨灰",
     timezone_label: "显示时区",
     timezone_switch: "切换时区",
     timezone_search: "搜索城市或时区",
@@ -400,7 +415,15 @@ const translations = {
     import_order: "Conference order",
     import_total: (count) => `${count} ${count === 1 ? "edition" : "editions"}`,
     refresh_import: "Refresh conference details and star counts",
-    import_stale: "Some data could not be refreshed. Showing the last available values.",
+    refresh_catalog: "conference catalog",
+    refresh_counts: "public star counts",
+    refresh_local: "saved deadlines",
+    refresh_stars: "personal stars",
+    refresh_failed: (sources) => `Could not refresh ${sources.join(", ")}. Try again later.`,
+    refresh_open_website: "Dates updated. Open CCFDDL to sync stars.",
+    refresh_sign_in: "Dates updated. Sign in to CCFDDL to sync stars.",
+    refresh_pending: "Dates updated. Some stars are still waiting to sync.",
+    refresh_account_changed: "CCFDDL account changed. Reconnect in Settings.",
     most_starred: "Most starred",
     due_soon: "Due soon",
     star_count: (count) => `${count} ${count === 1 ? "star" : "stars"} on CCFDDL`,
@@ -430,6 +453,13 @@ const translations = {
     theme_system: "System",
     theme_light: "Light",
     theme_dark: "Dark",
+    accent_label: "Accent",
+    accent_blue: "Classic blue",
+    accent_ocean: "Ocean",
+    accent_teal: "Teal",
+    accent_violet: "Iris",
+    accent_berry: "Berry",
+    accent_graphite: "Graphite",
     timezone_label: "Time zone",
     timezone_switch: "Change time zone",
     timezone_search: "Search cities or time zones",
@@ -689,6 +719,9 @@ function syncTimeZoneNote() {
 }
 
 function applyTranslations() {
+  for (const notice of [refreshFeedback, importStale]) {
+    if (!notice.hidden && notice.dataset.failures) renderRefreshFailures(notice);
+  }
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     const value = t(key, el.textContent);
@@ -1841,8 +1874,14 @@ async function refreshSearchCatalog() {
   return { catalog: await fetchCcfddlItems(false) };
 }
 
+function renderRefreshFailures(notice) {
+  const sources = notice.dataset.failures.split(" ").map(key => t(key));
+  notice.textContent = t("refresh_failed")(sources);
+}
+
 async function loadCcfddlData({ withStars = false, refresh = null } = {}) {
-  if (isCcfddlLoading || (refresh && isLoadingStars)) return false;
+  if (isCcfddlLoading || (refresh && isLoadingStars)) return null;
+  const report = { failures: [] };
   isCcfddlLoading = true;
   syncRefreshButtons();
   if (!ccfddlItems.length) {
@@ -1851,7 +1890,6 @@ async function loadCcfddlData({ withStars = false, refresh = null } = {}) {
   }
   try {
     let catalog;
-    let success = true;
     if (refresh) {
       // Home receives the same parsed catalog the worker used for saved
       // deadlines and stars. A search-only refresh never requests either.
@@ -1867,12 +1905,18 @@ async function loadCcfddlData({ withStars = false, refresh = null } = {}) {
         publicStarCounts = previous.counts;
         countsStartedAt = previous.countsStartedAt;
       }
-      const publicOk = !!(result?.catalog && counts);
-      success = publicOk && result.starsOk !== false && result.localOk !== false;
+      if (!result?.catalog) report.failures.push("refresh_catalog");
+      if (!counts) report.failures.push("refresh_counts");
+      // Search only reports anonymous data. A missing signed-in tab does
+      // not invalidate the catalog or the public star counts.
+      importStale.hidden = !report.failures.length;
+      importStale.dataset.failures = report.failures.join(" ");
+      if (!importStale.hidden) renderRefreshFailures(importStale);
+      if (result?.localOk === false) report.failures.push("refresh_local");
+      if (result?.starsOk === false) report.starsStatus = result.starsStatus || "retry";
       catalog = result?.catalog ?? (ccfddlItems.length
         ? { items: ccfddlItems, startedAt: catalogStartedAt, fromCache: catalogFromCache }
         : usableCachedCatalog(previous));
-      importStale.hidden = publicOk || !catalog;
       if (!catalog) throw new Error("Conference catalog unavailable");
     } else {
       const [, cached] = await Promise.all([
@@ -1910,14 +1954,15 @@ async function loadCcfddlData({ withStars = false, refresh = null } = {}) {
       catalogFromCache = !!catalog.fromCache;
       if (isCcfddlDropdownOpen) filterCcfddlList();
     } else await applyLoadedCcfddlItems(parsedItems, catalog.fromCache);
-    return success;
+    return report;
   } catch (error) {
     console.error("[CCF DDL Tracker] Could not load conference data:", error);
     if (ccfddlItems.length === 0) {
       ccfddlEmpty.textContent = t("load_failed", "加载失败，请稍后重试");
       ccfddlEmpty.style.display = isCcfddlExpanded && isCcfddlDropdownOpen ? "block" : "none";
     }
-    return false;
+    if (!report.failures.includes("refresh_catalog")) report.failures.push("refresh_catalog");
+    return report;
   } finally {
     isCcfddlLoading = false;
     syncRefreshButtons();
@@ -2577,12 +2622,19 @@ async function refreshHome() {
 
   // Recalculate local reminders immediately, including offline. Wait for
   // every enabled source before indicating completion or a partial failure.
-  const results = await Promise.allSettled([
+  const [local, conferences, news] = await Promise.allSettled([
     loadDeadlines(),
     loadCcfddlData({ refresh: "home" }),
     globalThis.conferenceNews?.refresh(),
   ]);
-  const success = results.every(result => result.status === "fulfilled" && result.value !== false);
+  const { failures, starsStatus } = conferences.value ?? { failures: ["refresh_catalog"] };
+  if ((local.status === "rejected" || local.value === false) && !failures.includes("refresh_local")) {
+    failures.push("refresh_local");
+  }
+  if (news.status === "rejected" || news.value === false) failures.push("news_title");
+  const pending = ["open_website", "sign_in", "pending"].includes(starsStatus);
+  if (starsStatus && !pending && starsStatus !== "account_changed") failures.push("refresh_stars");
+  const success = !failures.length && !starsStatus;
   homeRefreshing = false;
   syncRefreshButtons();
   globalThis.renderStarSync?.();
@@ -2590,8 +2642,16 @@ async function refreshHome() {
   refreshDeadlinesBtn.setAttribute("aria-busy", "false");
   refreshDeadlinesBtn.classList.toggle("is-success", success);
   refreshFeedback.classList.toggle("visually-hidden", success);
+  refreshFeedback.classList.toggle("is-pending", pending && !failures.length);
+  refreshFeedback.dataset.failures = failures.join(" ");
+  if (failures.length) {
+    delete refreshFeedback.dataset.i18n;
+    renderRefreshFailures(refreshFeedback);
+  } else {
+    refreshFeedback.dataset.i18n = success ? "refresh_done" : `refresh_${starsStatus}`;
+    refreshFeedback.textContent = t(refreshFeedback.dataset.i18n);
+  }
   refreshFeedback.hidden = false;
-  refreshFeedback.textContent = t(success ? "refresh_done" : "import_stale");
   refreshFeedbackTimer = setTimeout(() => {
     refreshDeadlinesBtn.classList.remove("is-success");
     refreshFeedback.hidden = true;
@@ -2868,7 +2928,8 @@ ccfddlSearchInput.addEventListener("keydown", (event) => {
 refreshImportBtn.addEventListener("click", async () => {
   if (refreshImportBtn.disabled) return;
   clearTimeout(searchFeedbackTimer);
-  if (await loadCcfddlData({ refresh: "search" })) {
+  const report = await loadCcfddlData({ refresh: "search" });
+  if (report && !report.failures.length) {
     refreshImportBtn.classList.add("is-success");
     searchFeedbackTimer = setTimeout(() => refreshImportBtn.classList.remove("is-success"), 1400);
   }

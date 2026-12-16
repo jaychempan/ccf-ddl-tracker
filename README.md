@@ -41,11 +41,13 @@
 | --- | --- | --- |
 | Less than 24 hours | Red | 9 hours → `0` |
 | At least 24 hours but less than 7 days | Dark yellow | 2 days 6 hours → `2` |
-| 7 days or more | Blue | 12 days → `12` |
+| 7 days or more | Selected accent (classic blue by default) | 12 days → `12` |
 
 Click the time zone in the footer (default `Asia/Shanghai`) and search by city or zone. The list and calendar show your chosen local time while the saved instant stays the same. Filter by **All**, **Next 7 days**, **TBD** or **Past**, or click the calendar icon beside **My deadlines** and select a day. Choose **All dates** to clear the date filter.
 
-Use the top-right controls to switch languages and adjust the theme, date order, 12/24-hour clock and countdown precision. Press `Esc` to close a menu or go back.
+In **Settings → Accent**, choose Classic blue, Ocean, Teal, Iris, Berry or Graphite. The color applies immediately and is saved on this device. Each accent works with System, Light and Dark appearance.
+
+Use the top-right controls to switch languages and adjust the date order, 12/24-hour clock and countdown precision. Press `Esc` to close a menu or go back.
 
 ## What updates automatically?
 
@@ -78,6 +80,7 @@ Maintainers can use the [news editor](https://jianchengpan.space/ccf-ddl-tracker
   - Browse by star count or deadline, use the same conference tags in search and saved cards, and refresh public data on demand.
   - Group personal deadlines on a card, filter the list by calendar date and see consistent urgency colors across the toolbar, countdowns and calendar.
   - Switch time zones from the footer and browse conference news below search.
+  - Pick one of six accent colors for light or dark mode. Manual refresh identifies failed sources and reports pending personal sync separately.
 
   [Full release notes](releases/v3.0.0.md)
 </details>

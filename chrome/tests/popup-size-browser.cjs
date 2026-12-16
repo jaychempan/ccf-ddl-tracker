@@ -65,7 +65,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
         const { document, innerWidth: width, innerHeight: height } = popup;
         const list = document.querySelector('#deadline-list');
         const bounds = list.getBoundingClientRect();
-        const footer = document.querySelector('.footer-tools').getBoundingClientRect();
+        const footerElement = document.querySelector('.footer-tools');
+        const footer = footerElement.getBoundingClientRect();
+        const footerStyle = popup.getComputedStyle(footerElement);
+        const filters = document.querySelector('#filters');
+        const filterStyle = popup.getComputedStyle(filters);
         const complete = [...list.children].filter(card => {
           const box = card.getBoundingClientRect();
           return !card.querySelector('details[open]') && box.height > 0 &&
@@ -87,6 +91,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
             parseFloat(style.borderTopLeftRadius) > 0 && style.boxShadow === 'none',
           separatedBySpace: gap > 0 && style.borderTopWidth === '0px' && style.borderBottomWidth === '0px',
           sharedSurface: expandedFill === transparent || expandedFill === cardFill,
+          filterDivider: filterStyle.borderBottomWidth === '1px' &&
+            filterStyle.borderBottomColor === footerStyle.borderTopColor &&
+            filters.getBoundingClientRect().bottom < bounds.top,
+          footerDivider: footerStyle.borderTopWidth === '1px' && footerStyle.borderTopStyle === 'solid',
           footerFits: footer.height > 0 && footer.top >= bounds.bottom && footer.bottom <= height &&
             footer.left >= 0 && footer.right <= width,
           listScrolls: list.scrollTop > 0 && /auto|scroll/.test(popup.getComputedStyle(list).overflowY) &&
@@ -98,6 +106,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
       else assert.ok(size.height >= 350 && size.height <= 420, `Expected a short popup, got ${size.height}px`);
       assert.match(size.lang, /^zh/);
       assert.ok(size.footerFits, 'Footer fits below the deadline list');
+      assert.ok(size.footerDivider, 'The populated home list has a divider above the footer');
+      assert.ok(size.filterDivider, 'The filter divider matches the footer and leaves space above the cards');
       assert.ok(size.listScrolls, 'Only the deadline list scrolls');
       assert.ok(size.withNews, 'Card capacity is measured with the news row visible');
       assert.ok(size.complete >= (top === 0 ? 5 : 3), `Only ${size.complete} complete cards at ${size.height}px`);

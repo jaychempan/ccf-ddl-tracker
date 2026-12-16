@@ -21,9 +21,9 @@ Edge 用户可在 `edge://extensions/` 按相同步骤加载。从 v2.4 起，�
 | ＋ 手动添加 · Add manually | 填写标题、日期、时间和可选链接，从 8 个内置图标中任选一个。点“添加时间节点”可一次填写多个节点，也可在已有手动条目或自定义组上点“添加节点”。日期可用日历选择或手动输入。表单保留草稿，按当前显示时区保存。 | Enter a title, date, time and optional link. Choose from eight built-in icons. Use **Add another stage** for multiple stages or **Add stage** on a saved manual deadline or group. Pick a date or type it in your preferred order. The form keeps a draft and uses the displayed time zone. |
 | 筛选 · Filters | “我的截止日期”可切换“全部”“7 天内”“待定”和“已结束”。同届会议按当前显示的节点归类。 | In **My deadlines**, choose **All**, **Next 7 days**, **TBD** or **Past**. Each edition is grouped by the stage shown in its summary. |
 | 截止日历 · Deadline calendar | 点击列表标题旁的日历图标，按显示时区查看各日节点。选择日期筛选列表，点击“全部日期”恢复。宽屏选项页将列表与月历并排显示。 | Open the calendar beside the list heading. Select a day in your display time zone to filter the list, then choose **All dates** to reset it. The wide Options page shows the list and calendar side by side. |
-| 倒计时 · Countdown | 工具栏角标显示最近一项的剩余天数，向下取整，跳过待定和已结束的节点。角标底色与列表图标、倒计时和日历圆点同色。剩余 7 天及以上为蓝色，满 24 小时但不足 7 天为黄色，不足 24 小时为红色，角标显示 `0`。关闭“倒计时显示小时和分钟”后，临期条目显示“不足 1 天”。 | The toolbar badge shows whole days until the next confirmed deadline. The badge background, list icons, countdowns and calendar dots are blue with at least 7 days left, yellow with at least 24 hours but less than 7 days left, and red with less than 24 hours left. The red badge shows `0`. Turn off **Show hours and minutes in countdowns** to see `<1d` for these entries. |
+| 倒计时 · Countdown | 工具栏角标显示最近一项的剩余天数，向下取整，跳过待定和已结束的节点。角标底色与列表图标、倒计时和日历圆点同色。剩余 7 天及以上使用主题色（默认经典蓝），满 24 小时但不足 7 天为黄色，不足 24 小时为红色，角标显示 `0`。关闭“倒计时显示小时和分钟”后，临期条目显示“不足 1 天”。 | The toolbar badge shows whole days until the next confirmed deadline. The badge background, list icons, countdowns and calendar dots use the selected accent (classic blue by default) with at least 7 days left, yellow with at least 24 hours but less than 7 days left, and red with less than 24 hours left. The red badge shows `0`. Turn off **Show hours and minutes in countdowns** to see `<1d` for these entries. |
 | 导出 · Export | 右键已确定的日期。也可展开会议或自定义组，点击节点旁的日历图标。可选 Google Calendar、Apple / iCloud 日历（.ics）或下载 ICS 文件。 | Right-click a confirmed date or click the calendar icon beside a stage in an expanded conference or custom group. Choose Google Calendar, Apple / iCloud Calendar (.ics) or **Download ICS file**. |
-| 显示 · Display | 右上角可切换中英文，或打开设置调整外观、时区、12/24 小时制、日期顺序和会议标签。外观默认跟随系统。点击底栏时区即可直接选择，也可按城市或时区名称搜索。默认时区为“中国 - 上海”。旁边是 GitHub、插件主页和 CCFDDL 链接。 | Use the top right to switch languages or open settings for appearance, time zone, clock format, date order and conference tags. The theme follows your system by default. Click the time zone in the footer to choose a zone or search by city or time zone name. The default is `Asia/Shanghai`. The footer also links to GitHub, the extension website and CCFDDL. |
+| 显示 · Display | 右上角可切换中英文，或打开设置调整外观、时区、12/24 小时制、日期顺序和会议标签。外观默认跟随系统。「主题色」提供六种配色，选择后立即生效并保存在本机。点击底栏时区即可直接选择，也可按城市或时区名称搜索。默认时区为“中国 - 上海”。旁边是 GitHub、插件主页和 CCFDDL 链接。 | Use the top right to switch languages or open settings for appearance, time zone, clock format, date order and conference tags. Appearance follows your system by default. Select one of six colors under **Accent** to apply it immediately and save it on this device. Click the time zone in the footer to choose a zone or search by city or time zone name. The default is `Asia/Shanghai`. The footer also links to GitHub, the extension website and CCFDDL. |
 
 在月历中用方向键移动，按 `Page Up` 或 `Page Down` 翻月。按 `Esc` 可关闭当前菜单或返回上一视图。
 
@@ -49,9 +49,9 @@ The extension requests sitewide star counts by edition from `https://ccfddl.com/
 | 搜索框内的刷新按钮 / Refresh in search | 绕过缓存，仅刷新公开会议资料、标签、收藏数和排序，不同步个人收藏。 | Bypasses the cache and updates only the public catalog, tags, star counts and result order. |
 | 已连接的账号图标 / Connected account icon | 单独同步个人网站收藏。 | Syncs your personal website stars only. |
 
-主页刷新时，已导入的会议和搜索结果共用同一份公开目录。全部更新成功后，按钮会短暂显示 ✓。部分更新失败时，扩展会提示，并为失败的项目保留上次结果。
+主页刷新时，已导入的会议和搜索结果共用同一份公开目录。全部更新成功后，按钮会短暂显示 ✓。如果某项刷新失败，提示会指出具体项目，并保留该项已有的数据。个人收藏同步需要已登录的 CCFDDL 标签页。关闭页面后仍可刷新公开数据，点账号图标重新打开网站即可继续同步收藏。
 
-A refresh beside **My deadlines** uses one public catalog for saved conferences and search results. A brief ✓ confirms that all updates succeeded. If a source fails, the tracker shows a notice and keeps the last available data for that source.
+A refresh beside **My deadlines** uses one public catalog for saved conferences and search results. A brief ✓ confirms that all updates succeeded. If a source fails, the tracker names it and keeps its last available data. Public data still refreshes when the CCFDDL tab is closed. Click the account icon to reopen the site and sign in to resume syncing personal stars.
 
 <a id="conference-news"></a>
 ## 维护会议新闻 / Conference news
@@ -137,11 +137,12 @@ node chrome/tests/popup-size-browser.cjs
 node chrome/tests/news-browser.cjs
 node chrome/tests/popular-browser.cjs
 node chrome/tests/refresh-browser.cjs
+node chrome/tests/theme-browser.cjs
 ```
 
-第一项验证筛选、跨时区日期选择、同届多节点、设置、宽屏月历和空列表。第二项验证旧版导入、待定会议、日期选择、日历导出入口、倒计时和角标、离线数据保留及后台调度。第三项验证自定义分组、草稿恢复、图标、逐项导出、追加节点和移除操作。第四项验证工具栏弹窗在重新加载和移动浏览器窗口后的高度、底栏位置与列表滚动。第五项验证新闻轮播、语言、开关、缓存和到期隐藏。第六项验证收藏数排序、全库搜索及缺少统计时的回退。第七项验证主页与搜索框的刷新范围、加载状态及部分来源失败时的缓存保留。
+第一项验证筛选、跨时区日期选择、同届多节点、设置、宽屏月历和空列表。第二项验证旧版导入、待定会议、日期选择、日历导出入口、倒计时和角标、离线数据保留及后台调度。第三项验证自定义分组、草稿恢复、图标、逐项导出、追加节点和移除操作。第四项验证工具栏弹窗在重新加载和移动浏览器窗口后的高度、底栏位置与列表滚动。第五项验证新闻轮播、语言、开关、缓存和到期隐藏。第六项验证收藏数排序、全库搜索及缺少统计时的回退。第七项验证主页与搜索框的刷新范围、加载状态及部分来源失败时的缓存保留。第八项验证主题色、深浅外观、键盘切换、偏好保存和工具栏徽标。
 
-The first script checks filters, time zone conversion, multiple stages, settings, the wide calendar and the empty list. The second checks legacy imports, TBD tracking, the date picker, calendar export controls, countdowns, badges, offline retention and background alarms. The third checks manual groups, draft restoration, icons, calendar exports, adding stages and removing stages or groups. The fourth checks the toolbar popup height, footer and list scrolling after reloading the popup and moving the browser window. The fifth covers news rotation, language, preferences, caching and expiry. The sixth checks star rankings, full-catalog search and the fallback to deadline order. The seventh checks which sources each refresh button updates, loading states and cached data after partial failures.
+The first script checks filters, time zone conversion, multiple stages, settings, the wide calendar and the empty list. The second checks legacy imports, TBD tracking, the date picker, calendar export controls, countdowns, badges, offline retention and background alarms. The third checks manual groups, draft restoration, icons, calendar exports, adding stages and removing stages or groups. The fourth checks the toolbar popup height, footer and list scrolling after reloading the popup and moving the browser window. The fifth covers news rotation, language, preferences, caching and expiry. The sixth checks star rankings, full-catalog search and the fallback to deadline order. The seventh checks which sources each refresh button updates, loading states and cached data after partial failures. The eighth covers accent colors, appearance, keyboard selection, saved preferences and the toolbar badge.
 
 ### 启动计时 / Startup timings
 

@@ -6,8 +6,10 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../background.js", import.meta.url), "utf8");
+const palettes = await readFile(new URL("../palettes.js", import.meta.url), "utf8");
 const DAY = 24 * 60 * 60 * 1000;
 const BLUE = "#3854cc";
+const VIOLET = "#7041b7";
 const YELLOW = "#906b00";
 const RED = "#b42318";
 const WHITE = "#ffffff";
@@ -16,9 +18,9 @@ const NOW = Date.parse("2030-01-01T00:00:00.000Z");
 const deadline = (timestamp) => ({ title: "Example", datetime: new Date(timestamp).toISOString() });
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
-function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualReads = false, manualAlarmGet = false } = {}) {
+function createHarness({ deadlines = [], accent, alarm = { when: NOW + DAY }, manualReads = false, manualAlarmGet = false } = {}) {
   const state = {
-    now: NOW, deadlines, alarm: alarm && { name: "badge-refresh", ...alarm },
+    now: NOW, deadlines, accent, alarm: alarm && { name: "badge-refresh", ...alarm },
     badgeText: "previous", reads: [], alarmGets: [], operations: [], held: [],
     errors: [], holdNext: null, failNext: null, lastError: null, timers: new Map(),
   };
@@ -44,7 +46,11 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
   };
   const respondRead = (index, value, error = null) => {
     state.lastError = error;
-    state.reads[index].callback(error ? undefined : { deadlines: value });
+    const { defaults, callback, accent } = state.reads[index];
+    const result = { ...defaults };
+    if ("deadlines" in defaults) result.deadlines = value;
+    if ("accent" in defaults && accent !== undefined) result.accent = accent;
+    callback(error ? undefined : result);
     state.lastError = null;
   };
   class ClockDate extends Date { static now() { return state.now; } }
@@ -63,6 +69,7 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
         get lastError() { return state.lastError; },
       },
       action: {
+        getBadgeText: async () => state.badgeText,
         setBadgeText: (value) => operation("badge", value, () => { state.badgeText = value.text; }),
         setBadgeBackgroundColor: (value) => operation("color", value, () => { state.badgeColor = value.color; }),
         setBadgeTextColor: (value) => operation("textColor", value, () => { state.badgeTextColor = value.color; }),
@@ -87,7 +94,7 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
         onChanged: event("storage"),
         local: {
           get: (defaults, callback) => {
-            const index = state.reads.push({ defaults, callback }) - 1;
+            const index = state.reads.push({ defaults, callback, accent: state.accent }) - 1;
             const snapshot = state.deadlines;
             if (!manualReads) queueMicrotask(() => respondRead(index, snapshot));
           },
@@ -95,6 +102,7 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
       },
     },
   });
+  vm.runInContext(palettes, context, { filename: "palettes.js" });
   vm.runInContext(source, context, { filename: "background.js" });
   const settle = async () => { for (let i = 0; i < 32; i += 1) await Promise.resolve(); };
   return {
@@ -111,6 +119,10 @@ function createHarness({ deadlines = [], alarm = { when: NOW + DAY }, manualRead
     change: (value) => {
       state.deadlines = value;
       return listeners.storage({ deadlines: { newValue: value } }, "local");
+    },
+    choose: (value) => {
+      state.accent = value;
+      return listeners.storage({ accent: { newValue: value } }, "local");
     },
     plan: (value, now = state.now) => {
       context.fixtureDeadlines = value;
@@ -161,6 +173,99 @@ await check("seven full days stay blue until the next alarm, then turn yellow", 
   await h.change([later]);
   assert.equal(h.state.badgeText, "9");
   assert.equal(h.state.badgeColor, BLUE);
+});
+
+await check("the stored accent loads with deadlines and only affects 7+ days or an empty badge", async () => {
+  const h = createHarness({ accent: "violet", deadlines: [deadline(NOW + 7 * DAY)] });
+  await h.fire("startup");
+  assert.equal(h.state.reads.length, 1);
+  assert.equal(h.state.badgeColor, VIOLET);
+  assert.equal(h.state.badgeTextColor, WHITE);
+  assert.equal(h.state.alarm.when, NOW + 1);
+  h.state.now = NOW + 1;
+  await h.fire("alarm", h.state.alarm);
+  assert.equal(h.state.badgeColor, YELLOW);
+  await h.choose("teal");
+  assert.equal(h.state.badgeColor, YELLOW);
+  await h.change([deadline(NOW + DAY)]);
+  await h.choose("violet");
+  assert.equal(h.state.badgeColor, RED);
+  await h.change([]);
+  assert.equal(h.state.badgeColor, VIOLET);
+  assert.equal(h.state.badgeText, "");
+  assert.equal(h.state.alarm, null);
+  await h.choose(undefined);
+  assert.equal(h.state.badgeColor, BLUE);
+});
+
+await check("an accent change recolors a cold worker's existing badge without touching its schedule", async () => {
+  const h = createHarness();
+  h.state.badgeText = "8";
+  h.state.badgeTextColor = WHITE;
+  await h.choose("violet");
+  assert.equal(h.state.badgeColor, VIOLET);
+  assert.equal(h.state.badgeText, "8");
+  assert.equal(h.state.badgeTextColor, WHITE);
+  assert.equal(h.state.reads.length, 0);
+  assert.deepEqual(h.state.operations.map(op => op.name), ["color"]);
+  await h.change([deadline(NOW + 9 * DAY)]);
+  assert.equal(h.state.badgeColor, VIOLET);
+  assert.equal(h.state.reads.length, 0);
+  for (const value of ["unknown", "constructor", "__proto__", ["violet"], null, undefined]) {
+    await h.choose(value);
+    assert.equal(h.state.badgeColor, BLUE);
+  }
+});
+
+await check("a cold worker loads only the accent once on a deadline-only wake", async () => {
+  const h = createHarness({ accent: "violet" });
+  await h.change([deadline(NOW + 9 * DAY)]);
+  assert.equal(h.state.badgeColor, VIOLET);
+  await h.change([deadline(NOW + 8 * DAY)]);
+  assert.equal(h.state.badgeColor, VIOLET);
+  assert.deepEqual(h.state.reads.map(read => Object.keys(read.defaults)), [["accent"]]);
+});
+
+await check("a pending or failed preference lookup cannot block newer dates or lose alarms", async () => {
+  const h = createHarness({ accent: "violet", manualReads: true });
+  const old = h.change([deadline(NOW + 8 * DAY)]);
+  await h.change([deadline(NOW + DAY / 2)]);
+  assert.equal(h.state.badgeColor, RED);
+  h.respondRead(0);
+  await old;
+  assert.equal(h.state.badgeColor, RED);
+  const current = h.change([deadline(NOW + 9.5 * DAY)]);
+  h.respondRead(1, undefined, { message: "Preference unavailable" });
+  await current;
+  assert.equal(h.state.badgeText, "9");
+  assert.equal(h.state.badgeColor, BLUE);
+  assert.equal(h.state.alarm.when, NOW + DAY / 2 + 1);
+  const retry = h.change([deadline(NOW + 10 * DAY)]);
+  h.respondRead(2);
+  await retry;
+  assert.equal(h.state.badgeColor, VIOLET);
+});
+
+await check("a new accent wins over stale reads and simultaneous deadline changes", async () => {
+  const h = createHarness({ manualReads: true });
+  const pending = h.fire("startup");
+  await h.choose("violet");
+  h.respondRead(0, [deadline(NOW + 8 * DAY)]);
+  await pending;
+  assert.equal(h.state.badgeColor, VIOLET);
+  h.state.holdNext = "color";
+  const previous = h.choose("blue");
+  await h.settle();
+  const latest = h.fire("storage", {
+    accent: { newValue: "violet" }, deadlines: { newValue: [deadline(NOW + DAY / 2)] },
+  }, "local");
+  h.state.held.shift()();
+  await Promise.all([previous, latest]);
+  assert.equal(h.state.badgeColor, RED);
+  assert.equal(h.state.alarm.when, NOW + DAY / 2 + 1);
+  await h.change([deadline(NOW + 8 * DAY)]);
+  assert.equal(h.state.badgeColor, VIOLET);
+  assert.equal(h.state.reads.length, 1);
 });
 
 await check("a red under-24h badge takes priority and returns to yellow on expiry", async () => {
@@ -268,7 +373,7 @@ await check("alarm wake performs one read and schedules from actual delivery tim
   assert.equal(h.state.reads.length, 1);
 });
 
-await check("storage changes update directly and deletion cancels scheduling without reading storage", async () => {
+await check("storage changes update directly and deletion cancels scheduling without rereading deadlines", async () => {
   const h = createHarness();
   await h.settle();
   h.fire("storage", { deadlines: { newValue: [] } }, "sync");
@@ -277,10 +382,11 @@ await check("storage changes update directly and deletion cancels scheduling wit
   assert.equal(h.state.operations.length, 0);
   await h.change([deadline(NOW + 4.5 * DAY)]);
   assert.equal(h.state.badgeText, "4");
+  assert.equal(h.state.reads.length, 0);
   await h.change(undefined);
   assert.equal(h.state.badgeText, "");
   assert.equal(h.state.alarm, null);
-  assert.equal(h.state.reads.length, 0);
+  assert.deepEqual(h.state.reads.map(read => Object.keys(read.defaults)), [["accent"]]);
 });
 
 await check("storage API errors preserve the badge, schedule a retry, and allow recovery", async () => {

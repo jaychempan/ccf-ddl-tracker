@@ -27,12 +27,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
       { zh: '未来公告', starts: '2026-12-18' },
     ];
     const feed = 'https://raw.githubusercontent.com/jaychempan/ccf-ddl-tracker/main/chrome/news.json';
+    const api = 'https://api.github.com/repos/jaychempan/ccf-ddl-tracker/contents/chrome/news.json?ref=main';
     let requests = 0;
+    let apiRequests = 0;
     let available = true;
     await page.route(feed, route => {
       requests++;
       return available ? route.fulfill({ json: news, headers: { 'access-control-allow-origin': '*' } })
         : route.abort('internetdisconnected');
+    });
+    await page.route(api, route => {
+      apiRequests++;
+      return route.fulfill({ json: [{ zh: '备用通道公告' }], headers: { 'access-control-allow-origin': '*' } });
     });
     const open = () => page.goto(`chrome-extension://${id}/popup.html`, { waitUntil: 'networkidle' });
     const ticker = page.locator('#news-ticker');
@@ -152,6 +158,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
     assert.equal(requests, priorAttempts + 2, 'No second remote request during backoff');
     if (fallback) assert.equal(await headline.innerText(), fallback);
     else assert.ok(await ticker.isHidden());
+    assert.equal(apiRequests, 0, 'Automatic refresh and successful manual refresh use only the primary feed');
+    await page.locator('#refresh-deadlines').click();
+    await headline.filter({ hasText: '备用通道公告' }).waitFor();
+    assert.equal(apiRequests, 1);
+    assert.equal((await cache()).conferenceNewsRetryAt, 0);
+    await open();
+    assert.equal(await headline.innerText(), '备用通道公告');
+    assert.equal(apiRequests, 1);
     assert.deepEqual(errors, []);
     console.log('Chrome news: rotation, settings, 6-hour cache, 30-minute retry, manual refresh, layout and expiry passed');
   } finally { await context.close(); }

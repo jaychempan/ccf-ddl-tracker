@@ -20,7 +20,7 @@ Make time for revisions
 Click + to group your first draft, coauthor review and final upload on one card. When a deadline passes, the countdown moves to the next stage. Click the card to remove a stage, add it to Google or Apple Calendar, or download an ICS file.
 
 Know when you’re in the final 24 hours
-The toolbar badge shows whole days left in white digits. Blue means at least a week. The badge turns dark yellow with less than a week to go, then red in the final 24 hours. A white 0 on red means the deadline is still ahead. Open the popup for hours and minutes.
+The toolbar badge shows whole days left in white digits. With at least a week left, it uses your accent color, classic blue by default. Choose from six colors in Settings for light or dark mode. The badge turns dark yellow with less than a week to go, then red in the final 24 hours. A white 0 on red means the deadline is still ahead. Open the popup for hours and minutes.
 
 Plan in your time zone
 Switch time zones in the footer to update the list and calendar together. Select a day to see every deadline on it. For a wider view, right-click the extension icon and choose Options. Conference headlines rotate below search, with links to the original announcements when available.

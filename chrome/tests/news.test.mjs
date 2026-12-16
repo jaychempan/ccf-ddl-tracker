@@ -5,11 +5,12 @@ import vm from "node:vm";
 
 const read = file => readFile(new URL("../" + file, import.meta.url), "utf8");
 const target = { addEventListener() {} };
+let onStorageChange;
 const context = {
   URL,
   document: { ...target, getElementById: () => target },
   window: { matchMedia: () => target },
-  chrome: { storage: { onChanged: { addListener() {} } } },
+  chrome: { storage: { onChanged: { addListener(listener) { onStorageChange = listener; } } } },
 };
 vm.runInNewContext(await read("news.js"), context, { filename: "news.js" });
 const { parseConferenceNews: parse, activeConferenceNews: active } = context;
@@ -41,14 +42,18 @@ for (const bad of [
 const stored = {};
 const calls = [];
 let expire;
+let expirePrimary;
 let respond = () => ({ ok: true, json: async () => [] });
 Object.assign(context, {
   workspace: {}, tracker: {}, AbortController,
-  setTimeout(callback, delay) { if (delay === 6000) expire = callback; },
+  setTimeout(callback, delay) {
+    if (delay === 6000) expire = callback;
+    if (delay === 3500) expirePrimary = callback;
+  },
   clearTimeout() {},
   fetch(url, options) {
     calls.push(url);
-    return respond(options.signal);
+    return respond(options.signal, url, options);
   },
 });
 context.chrome.runtime = { getURL: path => "bundled/" + path };
@@ -82,10 +87,67 @@ assert.equal(await news.refresh(), true);
 assert.equal(stored.conferenceNewsRetryAt, 0);
 assert.equal(calls.length, 5);
 
+// Only a transient failure can switch to GitHub's raw Contents API.
+const raw = calls[1];
+const api = "https://api.github.com/repos/jaychempan/ccf-ddl-tracker/contents/chrome/news.json?ref=main";
+const pending = signal => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+for (const failure of ["offline", "timeout", "server"]) {
+  calls.length = 0;
+  let options;
+  respond = (signal, url, request) => {
+    if (url === raw) {
+      if (failure === "offline") throw new TypeError("Network error");
+      if (failure === "timeout") return pending(signal);
+      return { ok: false, status: 503 };
+    }
+    options = request;
+    return { ok: true, json: async () => [] };
+  };
+  const result = news.refresh();
+  if (failure === "timeout") expirePrimary();
+  assert.equal(await result, true);
+  assert.deepEqual(calls, [raw, api]);
+  assert.equal(options.headers.Accept, "application/vnd.github.raw+json");
+  assert.equal(options.credentials, "omit");
+  assert.equal(options.referrerPolicy, "no-referrer");
+  assert.equal(options.redirect, "error");
+  assert.equal(stored.conferenceNewsRetryAt, 0);
+}
+const lastGood = stored.conferenceNewsCache;
+for (const bad of [
+  { ok: false, status: 404 },
+  { ok: false, status: 429 },
+  { ok: true, json: async () => JSON.parse("!") },
+  { ok: true, json: async () => [null] },
+]) {
+  calls.length = 0;
+  respond = () => bad;
+  assert.equal(await news.refresh(), false);
+  assert.deepEqual(calls, [raw]);
+  assert.equal(stored.conferenceNewsCache, lastGood);
+}
+calls.length = 0;
+respond = (_, url) => url === raw ? { ok: false, status: 502 } : { ok: true, json: async () => [{ zh: "" }] };
+assert.equal(await news.refresh(), false);
+assert.deepEqual(calls, [raw, api]);
+assert.equal(stored.conferenceNewsCache, lastGood);
+assert.ok(stored.conferenceNewsRetryAt > Date.now());
+
+// Disabling the ticker while the primary request is in flight cancels both routes.
+calls.length = 0;
+respond = pending;
+const disabled = news.refresh();
+onStorageChange({ conferenceNewsEnabled: { newValue: false } }, "local");
+assert.equal(await disabled, true);
+assert.deepEqual(calls, [raw]);
+assert.equal(stored.conferenceNewsCache, lastGood);
+onStorageChange({ conferenceNewsEnabled: { newValue: true } }, "local");
+
+calls.length = 0;
 context.document.hidden = true;
 assert.equal(await news.refresh(), true);
 context.document.hidden = false;
 target.checked = false;
 assert.equal(await news.refresh(), true);
-assert.equal(calls.length, 5);
+assert.equal(calls.length, 0);
 console.log("Conference news feed, Shanghai dates, source links and manual refresh passed");
