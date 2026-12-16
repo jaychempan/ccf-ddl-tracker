@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+        name="description"
+        content="Privacy policy for CCF DDL Tracker."
+        data-i18n-content="meta.description"
+    >
     <title>CCF DDL Tracker｜Privacy Policy</title>
-    <meta name="description" data-i18n-content="meta.description" content="Privacy policy for CCF DDL Tracker.">
     <link rel="canonical" href="https://jianchengpan.space/ccf-ddl-tracker/privacy/">
     <meta property="og:site_name" content="CCF DDL Tracker">
     <meta property="og:type" content="website">
@@ -18,86 +22,121 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://jianchengpan.space/ccf-ddl-tracker/media/v3/social-en.png">
     <meta name="twitter:image:alt" content="CCF DDL Tracker v3.0 for Chrome">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
-    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=3">
-    <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Noto+Sans+SC:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap"
+        rel="stylesheet"
+    >
+    <link rel="icon" href="../favicon-16x16.png?v=3" type="image/png" sizes="16x16">
+    <link rel="icon" href="../favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="shortcut icon" href="../favicon-32x32.png?v=3" type="image/png">
     <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
-    <link rel="stylesheet" href="../style.css?v=4452d6690b75">
+    <link rel="stylesheet" href="../style.css?v=cc678d5d3025">
 </head>
 <body data-page="privacy">
-    <a class="skip-link" href="#main" data-i18n="common.skip">Skip to content</a>
     <header class="site-header">
-        <div class="container header-row">
-            <a href="../" class="brand" data-i18n-aria-label="brand.ariaLabel" aria-label="CCF DDL Tracker home">
-                <img src="../favicon.svg?v=3" alt="" width="32" height="32">
-                CCF DDL Tracker
+        <nav class="nav-shell">
+            <a class="brand" href="../" aria-label="CCF DDL Tracker home" data-i18n-aria-label="brand.ariaLabel">
+                <img
+                    src="../ccf-ddl-tracker-logo.png"
+                    alt="CCF DDL Tracker logo"
+                    width="500"
+                    height="500"
+                    data-i18n-alt="brand.logoAlt"
+                >
+                <span>CCF DDL Tracker</span>
             </a>
-            <nav id="site-nav" data-nav-panel data-i18n-aria-label="nav.main" aria-label="Main navigation">
-                <a href="../get-it/" data-i18n="nav.getIt">Installation</a>
+
+            <button
+                class="menu-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="nav-panel"
+                aria-label="Open site navigation"
+                data-menu-toggle
+                data-i18n-aria-label="menu.ariaLabel"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="nav-panel" id="nav-panel" data-nav-panel>
+                <a href="../get-it/" data-i18n="nav.getIt">Get it</a>
                 <a href="../guide/" data-i18n="nav.guide">Guide</a>
                 <a href="../faq/" data-i18n="nav.faq">FAQ</a>
                 <a href="../changelog/" data-i18n="nav.changelog">Changelog</a>
-                <a class="github" href="https://github.com/jaychempan/ccf-ddl-tracker">GitHub<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-            </nav>
-            <button class="lang" type="button" data-language-toggle data-i18n-aria-label="langToggle.ariaLabel" aria-label="Switch to Chinese"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 2v3m3 0c0 5-3 10-9 13M5 9c1 3 3 5 6 7m1 5 5-13 5 13m-8-4h6"/></svg><span>中文</span></button>
-            <button class="menu" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" data-i18n-aria-label="menu.ariaLabel" aria-label="Navigation menu"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-        </div>
+                <a class="nav-badge" href="https://jianchengpan.space/citation-tracker/" target="_blank" rel="noopener noreferrer" data-i18n="nav.citationTracker">Citation Tracker</a>
+                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
+                <button
+                    class="language-toggle"
+                    type="button"
+                    aria-label="Switch website language"
+                    data-lang-toggle
+                    data-i18n-aria-label="langToggle.ariaLabel"
+                >
+                    <span data-lang-option="zh">中</span>
+                    <span data-lang-option="en">EN</span>
+                </button>
+            </div>
+        </nav>
     </header>
-    <main id="main">
-        <div class="container docs">
-            <aside class="index">
-                <nav>
-                    <a href="#local" data-i18n="privacy.local.title">Local Storage</a>
-                    <a href="#sources" data-i18n="privacy.sources.title">External Data Sources</a>
-                    <a href="#sync" data-i18n="privacy.sync.title">Your Sync Choices</a>
-                    <a href="#analytics" data-i18n="privacy.analytics.title">Analytics</a>
-                    <a href="#links" data-i18n="privacy.links.title">Third-Party Links</a>
-                    <a href="#changes" data-i18n="privacy.changes.title">Changes</a>
-                    <a href="#contact" data-i18n="privacy.contact.title">Contact</a>
-                </nav>
-            </aside>
-            <article class="article-shell">
-                <h1 data-i18n="privacy.title">Privacy Policy</h1>
-                <p class="intro" data-i18n="privacy.effectiveDate">Updated December 16, 2026</p>
 
-                <p data-i18n-html="privacy.summary"><strong>Deadline tracking works locally without an account. Optional conference-star sync uses GitHub sign-in on ccfddl.com.</strong></p>
+    <main class="site-main" id="main">
+        <article class="article-shell">
+            <h1 data-i18n="privacy.title">Privacy Policy</h1>
+            <p data-i18n="privacy.effectiveDate">Updated December 16, 2026</p>
 
-                <h2 id="local" data-i18n="privacy.local.title">Local Storage</h2>
-                <p data-i18n-html="privacy.local.body">The extension stores saved deadlines, imported conferences, hidden stages and display preferences in <code>chrome.storage.local</code> in your browser profile. Optional star sync also stores your GitHub login, pending conference IDs and sync status locally.</p>
-                <p data-i18n="privacy.site">This website saves your language choice in local storage in your browser.</p>
-                <p data-i18n-html="privacy.searchCache">The extension caches trackable stages from the public catalog and public star counts in <code>chrome.storage.local</code> across browser restarts. Each stays valid for 24 hours after the last successful download. The next search requests an update for any expired data. Manual refresh bypasses the cache. The cache excludes search terms, personal stars, login details and manual entries.</p>
+            <p data-i18n-html="privacy.summary">
+                <strong>Deadline tracking works locally without an account. Optional conference-star sync uses GitHub sign-in on ccfddl.com.</strong>
+            </p>
 
-                <h2 id="sources" data-i18n="privacy.sources.title">External Data Sources</h2>
-                <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog over HTTPS to import conferences and check saved dates, including TBD entries. The popup checks at most once an hour. Background checks run every six hours. Clicking Refresh checks immediately. These checks send no login credentials. Imports can also use fallback ICS feeds. Search can reuse the public catalog from deadline checks, so it adds no startup requests. The extension requests sitewide star counts by edition from ccfddl.com/api/bootstrap as needed during search. Clicking Refresh beside My deadlines also requests these counts, even if you haven’t opened search. The anonymous request omits cookies, account details, search terms and saved deadlines. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars, send star changes and fetch conference dates. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
-                <p data-i18n="privacy.news">When Show conference news is on (the default), the extension fetches public headlines from raw.githubusercontent.com while the list is visible. It caches them locally for six hours and retries failed requests after 30 minutes. It sends no saved deadlines, account details or cookies with this request. Turn the option off in Settings to stop news requests.</p>
+            <h2 id="local" data-i18n="privacy.local.title">Local Storage</h2>
+            <p data-i18n-html="privacy.local.body">The extension stores saved deadlines, imported conferences, hidden stages and display preferences in <code>chrome.storage.local</code> in your browser profile. Optional star sync also stores your GitHub login, pending conference IDs and sync status locally.</p>
+            <p data-i18n="privacy.site">This website saves your language choice in local storage in your browser. The website loads fonts from Google Fonts.</p>
+            <p data-i18n-html="privacy.searchCache">The extension caches trackable stages from the public catalog and public star counts in <code>chrome.storage.local</code> across browser restarts. Each stays valid for 24 hours after the last successful download. The next search requests an update for any expired data. Manual refresh bypasses the cache. The cache excludes search terms, personal stars, login details and manual entries.</p>
 
-                <h2 id="sync" data-i18n="privacy.sync.title">Your Sync Choices</h2>
-                <p data-i18n="privacy.sync.body">Sync is off until you connect it. You can disconnect in Settings at any time. Disconnecting retains local deadlines and existing website stars, clears the extension’s sync account/state and cancels pending sync operations. It does not delete your CCFDDL account or sign you out of the website. Website stars and GitHub sign-in are handled by those services under their own policies.</p>
+            <h2 id="sources" data-i18n="privacy.sources.title">External Data Sources</h2>
+            <p data-i18n="privacy.sources.body">The extension requests the public CCFDDL catalog over HTTPS to import conferences and check saved dates, including TBD entries. The popup checks at most once an hour. Background checks run every six hours. Clicking Refresh checks immediately. These checks send no login credentials. Imports can also use fallback ICS feeds. Search can reuse the public catalog from deadline checks, so it adds no startup requests. The extension requests sitewide star counts by edition from ccfddl.com/api/bootstrap as needed during search. Clicking Refresh beside My deadlines also requests these counts, even if you haven’t opened search. The anonymous request omits cookies, account details, search terms and saved deadlines. If you enable star sync, the extension uses a signed-in ccfddl.com tab to read your login and conference stars, send star changes and fetch conference dates. It never reads or stores GitHub tokens or uploads manual deadlines.</p>
+            <p data-i18n="privacy.news">When Show conference news is on (the default), the extension fetches public headlines from raw.githubusercontent.com while the list is visible. It caches them locally for six hours and retries failed requests after 30 minutes. It sends no saved deadlines, account details or cookies with this request. Turn the option off in Settings to stop news requests.</p>
 
-                <h2 id="analytics" data-i18n="privacy.analytics.title">Analytics</h2>
-                <p data-i18n="privacy.analytics.body">The extension has no project-hosted analytics or telemetry. Core deadline tracking works without an account. Optional star sync communicates with ccfddl.com using your website session.</p>
+            <h2 id="sync" data-i18n="privacy.sync.title">Your Sync Choices</h2>
+            <p data-i18n="privacy.sync.body">Sync is off until you connect it. You can disconnect in Settings at any time. Disconnecting retains local deadlines and existing website stars, clears the extension’s sync account/state and cancels pending sync operations. It does not delete your CCFDDL account or sign you out of the website. Website stars and GitHub sign-in are handled by those services under their own policies.</p>
 
-                <h2 id="links" data-i18n="privacy.links.title">Third-Party Links</h2>
-                <p data-i18n="privacy.links.body">The extension and this website may link to third-party sites such as conference homepages, GitHub repositories, or the Chrome Web Store. Those services have their own privacy policies and terms.</p>
+            <h2 id="analytics" data-i18n="privacy.analytics.title">Analytics</h2>
+            <p data-i18n="privacy.analytics.body">The extension has no project-hosted analytics or telemetry. Core deadline tracking works without an account. Optional star sync communicates with ccfddl.com using your website session.</p>
 
-                <h2 id="changes" data-i18n="privacy.changes.title">Changes</h2>
-                <p data-i18n="privacy.changes.body">If this policy changes, the updated version will be published on this page.</p>
+            <h2 id="links" data-i18n="privacy.links.title">Third-Party Links</h2>
+            <p data-i18n="privacy.links.body">
+                The extension and this website may link to third-party sites such as conference homepages,
+                GitHub repositories, or the Chrome Web Store. Those services have their own privacy
+                policies and terms.
+            </p>
 
-                <h2 id="contact" data-i18n="privacy.contact.title">Contact</h2>
-                <p data-i18n-html="privacy.contact.body">For questions about the project, open an issue on <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
-            </article>
-        </div>
+            <h2 id="changes" data-i18n="privacy.changes.title">Changes</h2>
+            <p data-i18n="privacy.changes.body">
+                If this policy changes, the updated version will be published on this page.
+            </p>
+
+            <h2 id="contact" data-i18n="privacy.contact.title">Contact</h2>
+            <p data-i18n-html="privacy.contact.body">
+                For questions about the project, open an issue on
+                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer">GitHub</a>.
+            </p>
+        </article>
     </main>
-    <footer class="container">
-        <div class="footer-links">
-            <a href="../privacy/" aria-current="page" data-i18n="footer.privacy">Privacy Policy</a>
-            <a href="https://github.com/jaychempan/ccf-ddl-tracker">GitHub</a>
-            <a href="https://github.com/jaychempan/ccf-ddl-tracker/issues" data-i18n="footer.issues">Report an issue</a>
-            <a href="https://ccfddl.com/">CCFDDL</a>
-            <a href="https://github.com/ccfddl/ccf-deadlines" data-i18n="footer.source">Conference data</a>
-            <a href="https://jianchengpan.space/citation-tracker/" data-i18n="nav.citationTracker">Citation Tracker</a>
+
+    <footer class="site-footer">
+        <div class="footer-shell">
+            <div>CCF DDL Tracker © 2026</div>
+            <div class="footer-links">
+                <a href="../privacy/" data-i18n="footer.privacy">Privacy Policy</a>
+                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
+            </div>
         </div>
     </footer>
-    <script src="../script.js?v=a1e78b9709bb"></script>
+
+    <script src="../script.js?v=fa77dcfa1832"></script>
 </body>
 </html>

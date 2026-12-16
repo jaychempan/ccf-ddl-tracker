@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+        name="description"
+        content="Release notes and update history for CCF DDL Tracker."
+        data-i18n-content="meta.description"
+    >
     <title>CCF DDL Tracker｜Changelog</title>
-    <meta name="description" data-i18n-content="meta.description" content="Release notes and update history for CCF DDL Tracker.">
     <link rel="canonical" href="https://jianchengpan.space/ccf-ddl-tracker/changelog/">
     <meta property="og:site_name" content="CCF DDL Tracker">
     <meta property="og:type" content="website">
@@ -18,187 +22,200 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://jianchengpan.space/ccf-ddl-tracker/media/v3/social-en.png">
     <meta name="twitter:image:alt" content="CCF DDL Tracker v3.0 for Chrome">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
-    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=3">
-    <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Noto+Sans+SC:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap"
+        rel="stylesheet"
+    >
+    <link rel="icon" href="../favicon-16x16.png?v=3" type="image/png" sizes="16x16">
+    <link rel="icon" href="../favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="shortcut icon" href="../favicon-32x32.png?v=3" type="image/png">
     <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
-    <link rel="stylesheet" href="../style.css?v=4452d6690b75">
+    <link rel="stylesheet" href="../style.css?v=cc678d5d3025">
 </head>
 <body data-page="changelog">
-    <a class="skip-link" href="#main" data-i18n="common.skip">Skip to content</a>
     <header class="site-header">
-        <div class="container header-row">
-            <a href="../" class="brand" data-i18n-aria-label="brand.ariaLabel" aria-label="CCF DDL Tracker home">
-                <img src="../favicon.svg?v=3" alt="" width="32" height="32">
-                CCF DDL Tracker
+        <nav class="nav-shell">
+            <a class="brand" href="../" aria-label="CCF DDL Tracker home" data-i18n-aria-label="brand.ariaLabel">
+                <img
+                    src="../ccf-ddl-tracker-logo.png"
+                    alt="CCF DDL Tracker logo"
+                    width="500"
+                    height="500"
+                    data-i18n-alt="brand.logoAlt"
+                >
+                <span>CCF DDL Tracker</span>
             </a>
-            <nav id="site-nav" data-nav-panel data-i18n-aria-label="nav.main" aria-label="Main navigation">
-                <a href="../get-it/" data-i18n="nav.getIt">Installation</a>
+
+            <button
+                class="menu-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="nav-panel"
+                aria-label="Open site navigation"
+                data-menu-toggle
+                data-i18n-aria-label="menu.ariaLabel"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="nav-panel" id="nav-panel" data-nav-panel>
+                <a href="../get-it/" data-i18n="nav.getIt">Get it</a>
                 <a href="../guide/" data-i18n="nav.guide">Guide</a>
                 <a href="../faq/" data-i18n="nav.faq">FAQ</a>
-                <a href="../changelog/" aria-current="page" data-i18n="nav.changelog">Changelog</a>
-                <a class="github" href="https://github.com/jaychempan/ccf-ddl-tracker">GitHub<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-            </nav>
-            <button class="lang" type="button" data-language-toggle data-i18n-aria-label="langToggle.ariaLabel" aria-label="Switch to Chinese"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 2v3m3 0c0 5-3 10-9 13M5 9c1 3 3 5 6 7m1 5 5-13 5 13m-8-4h6"/></svg><span>中文</span></button>
-            <button class="menu" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" data-i18n-aria-label="menu.ariaLabel" aria-label="Navigation menu"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-        </div>
+                <a class="active" aria-current="page" href="../changelog/" data-i18n="nav.changelog">Changelog</a>
+                <a class="nav-badge" href="https://jianchengpan.space/citation-tracker/" target="_blank" rel="noopener noreferrer" data-i18n="nav.citationTracker">Citation Tracker</a>
+                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
+                <button
+                    class="language-toggle"
+                    type="button"
+                    aria-label="Switch website language"
+                    data-lang-toggle
+                    data-i18n-aria-label="langToggle.ariaLabel"
+                >
+                    <span data-lang-option="zh">中</span>
+                    <span data-lang-option="en">EN</span>
+                </button>
+            </div>
+        </nav>
     </header>
-    <main id="main">
-        <div class="container docs">
-            <aside class="index">
-                <nav>
-                    <a href="#v30" data-i18n="changelog.v30.title">v3.0</a>
-                    <a href="#v28" data-i18n="changelog.v28.title">v2.8</a>
-                    <a href="#v27" data-i18n="changelog.v27.title">v2.7</a>
-                    <a href="#v26" data-i18n="changelog.v26.title">v2.6</a>
-                    <a href="#v25" data-i18n="changelog.v25.title">v2.5</a>
-                    <a href="#v24" data-i18n="changelog.v24.title">v2.4</a>
-                    <a href="#v23" data-i18n="changelog.v23.title">v2.3</a>
-                    <a href="#v22" data-i18n="changelog.v22.title">v2.2</a>
-                    <a href="#v21" data-i18n="changelog.v21.title">v2.1</a>
-                    <a href="#v2" data-i18n="changelog.v2.title">v2.0</a>
-                    <a href="#v101" data-i18n="changelog.v101.title">v1.0.1</a>
-                </nav>
-            </aside>
-            <article class="article-shell">
-                <h1 data-i18n="changelog.title">Changelog</h1>
-                <p class="intro" data-i18n="changelog.intro">This page records major product and interface changes across website and extension releases.</p>
 
-                <h2 id="v30" data-i18n="changelog.v30.title">v3.0</h2>
-                <p data-i18n="changelog.v30.subtitle">Submission stages, calendar and countdown reminders · December 16, 2026</p>
-                <div class="actions"><a href="../get-it/" class="text-link"><span data-i18n="common.install">Install or upgrade</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="https://github.com/jaychempan/ccf-ddl-tracker/releases/tag/v3.0" class="text-link"><span data-i18n="common.release">Release notes</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div>
-                <ul>
-                    <li data-i18n="changelog.v30.item1">Search with / and go back with Esc. Most starred and Due soon share a compact layout and tag preferences. Search as soon as the catalog loads, even before public star counts arrive. Search refresh bypasses the 24-hour cache for the catalog and counts.</li>
-                    <li data-i18n="changelog.v30.item8">Use + to group custom deadlines under one title, icon and link. Choose from eight icons and add stages to existing cards.</li>
-                    <li data-i18n="changelog.v30.item2">Click a card to see every round and stage. The list now shows counts for All, Next 7 days, TBD and Past.</li>
-                    <li data-i18n="changelog.v30.item3">Pick a date on the calendar to see deadlines in your display time zone. Open Options in a wide tab to see the list and calendar side by side.</li>
-                    <li data-i18n="changelog.v30.item4">The toolbar badge follows the countdown colors. It turns yellow with less than 7 days left and shows 0 on red with less than 24 hours left. Past and TBD stages do not trigger reminders.</li>
-                    <li data-i18n="changelog.v30.item5">Switch languages in the upper right. Click the time zone in the footer to choose a zone or search by city or time zone name. No additional extension permissions are required.</li>
-                    <li data-i18n="changelog.v30.item6">Optional headlines rotate every six seconds below search, link to original announcements and expire automatically. While the list is visible, the tracker caches GitHub headlines for six hours and retries failed requests after 30 minutes.</li>
-                    <li data-i18n="changelog.v30.item7">Opening the tracker checks imported dates at most once an hour. Background checks still run every six hours. Optional website star sync runs every 15 minutes. Refresh beside My deadlines updates dates, the catalog and public star counts, plus news and personal stars if enabled.</li>
-                </ul>
+    <main class="site-main" id="main">
+        <article class="article-shell">
+            <h1 data-i18n="changelog.title">Changelog</h1>
+            <p data-i18n="changelog.intro">
+                This page records major product and interface changes across website and extension releases.
+            </p>
 
-                <h2 id="v28" data-i18n="changelog.v28.title">v2.8</h2>
-                <p data-i18n="changelog.v28.subtitle">Track conferences with TBD deadlines · December 13, 2026</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.8.png"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v28.item1">Search for and save conferences with TBD deadlines for the current year and later. Optional website star sync also imports these conferences.</li>
-                    <li data-i18n="changelog.v28.item2">TBD stages stay off the toolbar badge and calendar until CCFDDL provides a date. The next refresh updates the existing card and enables the countdown and calendar actions.</li>
-                    <li data-i18n="changelog.v28.item3">Check for dates when you open the popup, click Refresh, or let the six-hour background check run. No account is required.</li>
-                    <li data-i18n="changelog.v28.item4">The date picker for manual deadlines follows the extension language and your preferred date order.</li>
-                </ul>
+            <h2 id="v30" data-i18n="changelog.v30.title">v3.0</h2>
+            <p data-i18n="changelog.v30.subtitle">Submission stages, calendar and countdown reminders · December 16, 2026</p>
+            <ul>
+                <li data-i18n="changelog.v30.item1">Search with / and go back with Esc. Most starred and Due soon share a compact layout and tag preferences. Search as soon as the catalog loads, even before public star counts arrive. Search refresh bypasses the 24-hour cache for the catalog and counts.</li>
+                <li data-i18n="changelog.v30.item8">Use + to group custom deadlines under one title, icon and link. Choose from eight icons and add stages to existing cards.</li>
+                <li data-i18n="changelog.v30.item2">Click a card to see every round and stage. The list now shows counts for All, Next 7 days, TBD and Past.</li>
+                <li data-i18n="changelog.v30.item3">Pick a date on the calendar to see deadlines in your display time zone. Open Options in a wide tab to see the list and calendar side by side.</li>
+                <li data-i18n="changelog.v30.item4">The toolbar badge follows the countdown colors. It turns yellow with less than 7 days left and shows 0 on red with less than 24 hours left. Past and TBD stages do not trigger reminders.</li>
+                <li data-i18n="changelog.v30.item5">Switch languages in the upper right. Click the time zone in the footer to choose a zone or search by city or time zone name. No additional extension permissions are required.</li>
+                <li data-i18n="changelog.v30.item6">Optional headlines rotate every six seconds below search, link to original announcements and expire automatically. While the list is visible, the tracker caches GitHub headlines for six hours and retries failed requests after 30 minutes.</li>
+                <li data-i18n="changelog.v30.item7">Opening the tracker checks imported dates at most once an hour. Background checks still run every six hours. Optional website star sync runs every 15 minutes. Refresh beside My deadlines updates dates, the catalog and public star counts, plus news and personal stars if enabled.</li>
+            </ul>
 
-                <h2 id="v27" data-i18n="changelog.v27.title">v2.7</h2>
-                <p data-i18n="changelog.v27.subtitle">Official deadline refresh for saved cards · October 25, 2026</p>
-                <ul>
-                    <li data-i18n="changelog.v27.item1">Saved cards now refresh deadline dates and time zones from the official CCFDDL catalog when the popup opens, on Refresh, and every six hours in the background. No login or website tab is required.</li>
-                    <li data-i18n="changelog.v27.item2">Legacy imports and ICS entries acquire edition/stage IDs when they uniquely match the catalog. Ambiguous or unavailable dates retain their saved values.</li>
-                    <li data-i18n="changelog.v27.item3">Offline requests keep saved data. Concurrent additions and removals survive refresh; deleted stages are not restored. Re-adding a linked conference updates its saved dates.</li>
-                    <li data-i18n="changelog.v27.item4">Kept deadline sync silent, refreshed recommendation caching, and regression coverage for rescheduling, time zones, legacy migration, offline recovery and real Chrome behavior.</li>
-                </ul>
+            <h2 id="v28" data-i18n="changelog.v28.title">v2.8</h2>
+            <p data-i18n="changelog.v28.subtitle">Track conferences with TBD deadlines · December 13, 2026</p>
+            <ul>
+                <li data-i18n="changelog.v28.item1">Search for and save conferences with TBD deadlines for the current year and later. Optional website star sync also imports these conferences.</li>
+                <li data-i18n="changelog.v28.item2">TBD stages stay off the toolbar badge and calendar until CCFDDL provides a date. The next refresh updates the existing card and enables the countdown and calendar actions.</li>
+                <li data-i18n="changelog.v28.item3">Check for dates when you open the popup, click Refresh, or let the six-hour background check run. No account is required.</li>
+                <li data-i18n="changelog.v28.item4">The date picker for manual deadlines follows the extension language and your preferred date order.</li>
+            </ul>
 
-                <h2 id="v26" data-i18n="changelog.v26.title">v2.6</h2>
-                <p data-i18n="changelog.v26.subtitle">Website-star sync, compact conference cards, and reliable save recovery · October 8, 2026</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.6.png"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v26.item1">Added opt-in CCFDDL conference-star sync through the website’s GitHub login. Connect from the small account icon beside My DDLs; subsequent sync is automatic and the existing refresh button also refreshes stars.</li>
-                    <li data-i18n="changelog.v26.item2">Merged deadlines by conference edition into compact cards. Show the next deadline first, expand stages and rounds, and add all available dates from one import result.</li>
-                    <li data-i18n="changelog.v26.item3">Added calendar and removal actions per stage, plus whole-conference removal. With sync enabled, removing the final saved stage or the whole conference also removes its website star.</li>
-                    <li data-i18n="changelog.v26.item4">Preserved source time zones and stage metadata when parsing conference editions, including fields declared after the timeline.</li>
-                    <li data-i18n="changelog.v26.item5">Serialized local writes and sync commits, retained offline changes, guarded account switches and stale responses, and kept manual deadlines local. No GitHub token entry or additional extension permissions are required.</li>
-                    <li data-i18n="changelog.v26.item6">Fixed save and background-connection errors being reported as local-read failures. Added extension reload for an unavailable background and list refresh before retrying an uncertain save.</li>
-                    <li data-i18n="changelog.v26.item7">Updated the bilingual website, guides, privacy policy and release preview. Expanded popup and sync regression coverage, including browser checks for upgrade recovery and retained data.</li>
-                </ul>
+            <h2 id="v27" data-i18n="changelog.v27.title">v2.7</h2>
+            <p data-i18n="changelog.v27.subtitle">Official deadline refresh for saved cards · October 25, 2026</p>
+            <ul>
+                <li data-i18n="changelog.v27.item1">Saved cards now refresh deadline dates and time zones from the official CCFDDL catalog when the popup opens, on Refresh, and every six hours in the background. No login or website tab is required.</li>
+                <li data-i18n="changelog.v27.item2">Legacy imports and ICS entries acquire edition/stage IDs when they uniquely match the catalog. Ambiguous or unavailable dates retain their saved values.</li>
+                <li data-i18n="changelog.v27.item3">Offline requests keep saved data. Concurrent additions and removals survive refresh; deleted stages are not restored. Re-adding a linked conference updates its saved dates.</li>
+                <li data-i18n="changelog.v27.item4">Kept deadline sync silent, refreshed recommendation caching, and regression coverage for rescheduling, time zones, legacy migration, offline recovery and real Chrome behavior.</li>
+            </ul>
 
-                <h2 id="v25" data-i18n="changelog.v25.title">v2.5</h2>
-                <p data-i18n="changelog.v25.subtitle">Badge scheduling, lighter first-view resources, and more resilient imports.</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.5.svg"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v25.item1">Replaced minute-by-minute badge polling with one-shot alarms at the next day-count change or expiration, while recalculating immediately after deadline changes.</li>
-                    <li data-i18n="changelog.v25.item2">Bound background local-data reads to 3 seconds and scheduled a single retry after 5 minutes on failure; stale reads and errors cannot overwrite newer badge updates.</li>
-                    <li data-i18n="changelog.v25.item3">Deferred theme initialization and removed synchronous Web Storage access. Saved themes load asynchronously, so system colors may appear briefly.</li>
-                    <li data-i18n="changelog.v25.item4">Preserved the original toolbar clock. Loaded the local YAML/ICS parser only when fetching conferences and added an 84 px popup-header logo asset. First-view files fell from about 203 KB to 109 KB (about 46%); this measures file size, not startup time.</li>
-                    <li data-i18n="changelog.v25.item5">Requested the main conference dataset through direct HTTPS, with independent Chinese and English ICS fallbacks and a 10 second timeout covering each request and response read.</li>
-                    <li data-i18n="changelog.v25.item6">Skipped minute refresh reads while a fallback tracker tab is hidden and refreshed it when visible again.</li>
-                    <li data-i18n="changelog.v25.item7">Added startup timing diagnostics and recovery checks. These improvements do not establish that the long-running browser popup failure is fixed.</li>
-                </ul>
+            <h2 id="v26" data-i18n="changelog.v26.title">v2.6</h2>
+            <p data-i18n="changelog.v26.subtitle">Website-star sync, compact conference cards, and reliable save recovery · October 8, 2026</p>
+            <ul>
+                <li data-i18n="changelog.v26.item1">Added opt-in CCFDDL conference-star sync through the website’s GitHub login. Connect from the small account icon beside My DDLs; subsequent sync is automatic and the existing refresh button also refreshes stars.</li>
+                <li data-i18n="changelog.v26.item2">Merged deadlines by conference edition into compact cards. Show the next deadline first, expand stages and rounds, and add all available dates from one import result.</li>
+                <li data-i18n="changelog.v26.item3">Added calendar and removal actions per stage, plus whole-conference removal. With sync enabled, removing the final saved stage or the whole conference also removes its website star.</li>
+                <li data-i18n="changelog.v26.item4">Preserved source time zones and stage metadata when parsing conference editions, including fields declared after the timeline.</li>
+                <li data-i18n="changelog.v26.item5">Serialized local writes and sync commits, retained offline changes, guarded account switches and stale responses, and kept manual deadlines local. No GitHub token entry or additional extension permissions are required.</li>
+                <li data-i18n="changelog.v26.item6">Fixed save and background-connection errors being reported as local-read failures. Added extension reload for an unavailable background and list refresh before retrying an uncertain save.</li>
+                <li data-i18n="changelog.v26.item7">Updated the bilingual website, guides, privacy policy and release preview. Expanded popup and sync regression coverage, including browser checks for upgrade recovery and retained data.</li>
+            </ul>
 
-                <h2 id="v24" data-i18n="changelog.v24.title">v2.4</h2>
-                <p data-i18n="changelog.v24.subtitle">Appearance settings, lighter startup, and popup recovery.</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.4.svg"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v24.item1">Added System (default), Light, and Dark appearance settings, saved locally.</li>
-                    <li data-i18n="changelog.v24.item2">Applied dark colors to cards, forms, settings, import results, and calendar menus.</li>
-                    <li data-i18n="changelog.v24.item3">Initialized time-zone settings on demand, reused date formatters, and combined preferences and deadlines into one startup read.</li>
-                    <li data-i18n="changelog.v24.item4">Added error feedback and Retry for failed or timed-out local reads, without automatically clearing saved data.</li>
-                    <li data-i18n="changelog.v24.item5">Added an Options entry to use the same tracker in a regular tab, plus Chrome and Edge troubleshooting guidance.</li>
-                    <li data-i18n="changelog.v24.item6">Added 11 popup regression tests and initialization timing marks. Startup improvements do not guarantee a fix for browser-level popup failures.</li>
-                </ul>
+            <h2 id="v25" data-i18n="changelog.v25.title">v2.5</h2>
+            <p data-i18n="changelog.v25.subtitle">Badge scheduling, lighter first-view resources, and more resilient imports.</p>
+            <ul>
+                <li data-i18n="changelog.v25.item1">Replaced minute-by-minute badge polling with one-shot alarms at the next day-count change or expiration, while recalculating immediately after deadline changes.</li>
+                <li data-i18n="changelog.v25.item2">Bound background local-data reads to 3 seconds and scheduled a single retry after 5 minutes on failure; stale reads and errors cannot overwrite newer badge updates.</li>
+                <li data-i18n="changelog.v25.item3">Deferred theme initialization and removed synchronous Web Storage access. Saved themes load asynchronously, so system colors may appear briefly.</li>
+                <li data-i18n="changelog.v25.item4">Preserved the original toolbar clock. Loaded the local YAML/ICS parser only when fetching conferences and added an 84 px popup-header logo asset. First-view files fell from about 203 KB to 109 KB (about 46%); this measures file size, not startup time.</li>
+                <li data-i18n="changelog.v25.item5">Requested the main conference dataset through direct HTTPS, with independent Chinese and English ICS fallbacks and a 10 second timeout covering each request and response read.</li>
+                <li data-i18n="changelog.v25.item6">Skipped minute refresh reads while a fallback tracker tab is hidden and refreshed it when visible again.</li>
+                <li data-i18n="changelog.v25.item7">Added startup timing diagnostics and recovery checks. These improvements do not establish that the long-running browser popup failure is fixed.</li>
+            </ul>
 
-                <h2 id="v23" data-i18n="changelog.v23.title">v2.3</h2>
-                <p data-i18n="changelog.v23.subtitle">Manual links, remembered input, and footer shortcuts.</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.3.png"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v23.item1">Added an optional card link field when manually creating a deadline.</li>
-                    <li data-i18n="changelog.v23.item2">Remembered the last opened add/import panel and unfinished add-form draft between popup opens.</li>
-                    <li data-i18n="changelog.v23.item3">Changed the default countdown display to include hours and minutes.</li>
-                    <li data-i18n="changelog.v23.item4">Refined footer shortcuts for GitHub, the extension home, and CCFDDL.</li>
-                    <li data-i18n="changelog.v23.item5">Added CCF category and ranking metadata to the import list for easier conference browsing.</li>
-                    <li data-i18n="changelog.v23.item6">Added optional settings to choose which conference metadata appears on saved cards.</li>
-                    <li data-i18n="changelog.v23.item7">Included the selected conference metadata in Google Calendar and ICS exports.</li>
-                </ul>
+            <h2 id="v24" data-i18n="changelog.v24.title">v2.4</h2>
+            <p data-i18n="changelog.v24.subtitle">Appearance settings, lighter startup, and popup recovery.</p>
+            <ul>
+                <li data-i18n="changelog.v24.item1">Added System (default), Light, and Dark appearance settings, saved locally.</li>
+                <li data-i18n="changelog.v24.item2">Applied dark colors to cards, forms, settings, import results, and calendar menus.</li>
+                <li data-i18n="changelog.v24.item3">Initialized time-zone settings on demand, reused date formatters, and combined preferences and deadlines into one startup read.</li>
+                <li data-i18n="changelog.v24.item4">Added error feedback and Retry for failed or timed-out local reads, without automatically clearing saved data.</li>
+                <li data-i18n="changelog.v24.item5">Added an Options entry to use the same tracker in a regular tab, plus Chrome and Edge troubleshooting guidance.</li>
+                <li data-i18n="changelog.v24.item6">Added 11 popup regression tests and initialization timing marks. Startup improvements do not guarantee a fix for browser-level popup failures.</li>
+            </ul>
 
-                <h2 id="v22" data-i18n="changelog.v22.title">v2.2</h2>
-                <p data-i18n="changelog.v22.subtitle">Right-click calendar actions.</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.2.png"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v22.item1">Added a right-click context menu for deadline cards in the popup.</li>
-                    <li data-i18n="changelog.v22.item2">Added direct export to Google Calendar from saved or imported deadline items.</li>
-                    <li data-i18n="changelog.v22.item3">Added Apple / iCloud compatible .ics export and a generic ICS download action.</li>
-                    <li data-i18n="changelog.v22.item4">Fixed list deletion so removing an item still targets the correct deadline after sorting.</li>
-                </ul>
+            <h2 id="v23" data-i18n="changelog.v23.title">v2.3</h2>
+            <p data-i18n="changelog.v23.subtitle">Manual links, remembered input, and footer shortcuts.</p>
+            <ul>
+                <li data-i18n="changelog.v23.item1">Added an optional card link field when manually creating a deadline.</li>
+                <li data-i18n="changelog.v23.item2">Remembered the last opened add/import panel and unfinished add-form draft between popup opens.</li>
+                <li data-i18n="changelog.v23.item3">Changed the default countdown display to include hours and minutes.</li>
+                <li data-i18n="changelog.v23.item4">Refined footer shortcuts for GitHub, the extension home, and CCFDDL.</li>
+                <li data-i18n="changelog.v23.item5">Added CCF category and ranking metadata to the import list for easier conference browsing.</li>
+                <li data-i18n="changelog.v23.item6">Added an optional setting to show conference metadata on saved cards.</li>
+                <li data-i18n="changelog.v23.item7">Included conference metadata in Google Calendar and ICS exports.</li>
+            </ul>
 
-                <h2 id="v21" data-i18n="changelog.v21.title">v2.1</h2>
-                <p data-i18n="changelog.v21.subtitle">Time zone switching and import time handling.</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.1.png"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v21.item1">Added a popup time zone selector with Asia/Shanghai as the default display zone.</li>
-                    <li data-i18n="changelog.v21.item2">Manual deadlines now save against the currently selected time zone instead of the browser local zone.</li>
-                    <li data-i18n="changelog.v21.item3">Imported CCFDDL deadlines keep their source time zone semantics when displayed.</li>
-                    <li data-i18n="changelog.v21.item4">Improved ICS fallback parsing so TZID-based timestamps are handled correctly.</li>
-                </ul>
+            <h2 id="v22" data-i18n="changelog.v22.title">v2.2</h2>
+            <p data-i18n="changelog.v22.subtitle">Right-click calendar actions.</p>
+            <ul>
+                <li data-i18n="changelog.v22.item1">Added a right-click context menu for deadline cards in the popup.</li>
+                <li data-i18n="changelog.v22.item2">Added direct export to Google Calendar from saved or imported deadline items.</li>
+                <li data-i18n="changelog.v22.item3">Added Apple / iCloud compatible .ics export and a generic ICS download action.</li>
+                <li data-i18n="changelog.v22.item4">Fixed list deletion so removing an item still targets the correct deadline after sorting.</li>
+            </ul>
 
-                <h2 id="v2" data-i18n="changelog.v2.title">v2.0</h2>
-                <p data-i18n="changelog.v2.subtitle">UI overhaul, import improvements, settings, and versioning.</p>
-                <a class="text-link" target="_blank" rel="noopener" href="../previewv2.0.png"><span data-i18n="common.preview">View screenshot</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
-                <ul>
-                    <li data-i18n="changelog.v2.item1">Reworked the popup into a denser layout with two entry cards and a bottom utility bar.</li>
-                    <li data-i18n="changelog.v2.item2">Kept the import panel visible by default while moving recommendations into a floating search picker.</li>
-                    <li data-i18n="changelog.v2.item3">Imported conferences now keep homepage links and added cards can open the official conference site.</li>
-                    <li data-i18n="changelog.v2.item4">Added display settings for 24-hour or 12-hour time and year-first or month-first date order.</li>
-                    <li data-i18n="changelog.v2.item5">Added a v2.0 version label in the popup header and bumped the extension version.</li>
-                </ul>
+            <h2 id="v21" data-i18n="changelog.v21.title">v2.1</h2>
+            <p data-i18n="changelog.v21.subtitle">Time zone switching and import time handling.</p>
+            <ul>
+                <li data-i18n="changelog.v21.item1">Added a popup time zone selector with Asia/Shanghai as the default display zone.</li>
+                <li data-i18n="changelog.v21.item2">Manual deadlines now save against the currently selected time zone instead of the browser local zone.</li>
+                <li data-i18n="changelog.v21.item3">Imported CCFDDL deadlines keep their source time zone semantics when displayed.</li>
+                <li data-i18n="changelog.v21.item4">Improved ICS fallback parsing so TZID-based timestamps are handled correctly.</li>
+            </ul>
 
-                <h2 id="v101" data-i18n="changelog.v101.title">v1.0.1</h2>
-                <p data-i18n="changelog.v101.subtitle">Refresh and remaining-day fixes.</p>
-                <ul>
-                    <li data-i18n="changelog.v101.item1">Fixed automatic date refresh issues.</li>
-                    <li data-i18n="changelog.v101.item2">Added a manual refresh button.</li>
-                    <li data-i18n="changelog.v101.item3">Corrected same-day deadlines to display 0 days.</li>
-                </ul>
-            </article>
-        </div>
+            <h2 id="v2" data-i18n="changelog.v2.title">v2.0</h2>
+            <p data-i18n="changelog.v2.subtitle">UI overhaul, import improvements, settings, and versioning.</p>
+            <ul>
+                <li data-i18n="changelog.v2.item1">Reworked the popup into a denser layout with two entry cards and a bottom utility bar.</li>
+                <li data-i18n="changelog.v2.item2">Kept the import panel visible by default while moving recommendations into a floating search picker.</li>
+                <li data-i18n="changelog.v2.item3">Imported conferences now keep homepage links and added cards can open the official conference site.</li>
+                <li data-i18n="changelog.v2.item4">Added display settings for 24-hour or 12-hour time and year-first or month-first date order.</li>
+                <li data-i18n="changelog.v2.item5">Added a v2.0 version label in the popup header and bumped the extension version.</li>
+            </ul>
+
+            <h2 id="v101" data-i18n="changelog.v101.title">v1.0.1</h2>
+            <p data-i18n="changelog.v101.subtitle">Refresh and remaining-day fixes.</p>
+            <ul>
+                <li data-i18n="changelog.v101.item1">Fixed automatic date refresh issues.</li>
+                <li data-i18n="changelog.v101.item2">Added a manual refresh button.</li>
+                <li data-i18n="changelog.v101.item3">Corrected same-day deadlines to display 0 days.</li>
+            </ul>
+        </article>
     </main>
-    <footer class="container">
-        <div class="footer-links">
-            <a href="../privacy/" data-i18n="footer.privacy">Privacy Policy</a>
-            <a href="https://github.com/jaychempan/ccf-ddl-tracker">GitHub</a>
-            <a href="https://github.com/jaychempan/ccf-ddl-tracker/issues" data-i18n="footer.issues">Report an issue</a>
-            <a href="https://ccfddl.com/">CCFDDL</a>
-            <a href="https://github.com/ccfddl/ccf-deadlines" data-i18n="footer.source">Conference data</a>
-            <a href="https://jianchengpan.space/citation-tracker/" data-i18n="nav.citationTracker">Citation Tracker</a>
+
+    <footer class="site-footer">
+        <div class="footer-shell">
+            <div>CCF DDL Tracker © 2026</div>
+            <div class="footer-links">
+                <a href="../privacy/" data-i18n="footer.privacy">Privacy Policy</a>
+                <a href="https://github.com/jaychempan/ccf-ddl-tracker" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
+            </div>
         </div>
     </footer>
-    <script src="../script.js?v=a1e78b9709bb"></script>
+
+    <script src="../script.js?v=fa77dcfa1832"></script>
 </body>
 </html>
